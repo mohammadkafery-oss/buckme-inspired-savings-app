@@ -8,11 +8,12 @@ const today=()=>iso(new Date());
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const validDate=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&!isNaN(day(s));
 
-function fresh(){const n=new Date();return{setup:false,name:'',cur:'E£',goal:500000,by:iso(new Date(n.getFullYear()+1,n.getMonth(),n.getDate())),start:today(),tx:[]}}
+function fresh(){const n=new Date();return{setup:false,name:'',cur:'E£',goal:500000,by:iso(new Date(n.getFullYear()+1,n.getMonth(),n.getDate())),start:today(),tx:[],dream:'house',bought:{},spent:0,worn:'',sound:true}}
 function clean(d){
   if(!d||!Array.isArray(d.tx)||!(d.goal>0))throw Error('bad');
   const f=fresh();
-  return{setup:true,name:String(d.name||'').slice(0,30),cur:String(d.cur??f.cur).slice(0,4),goal:Math.round(+d.goal),
+  const bought={};for(const[k,v]of Object.entries(d.bought||{}))if(SHOP.some(x=>x[0]===k)&&v>0)bought[k]=Math.floor(v);
+  return{dream:Object.hasOwn(DREAMS,d.dream)?d.dream:f.dream,bought,spent:d.spent>0?Math.floor(d.spent):0,worn:Object.hasOwn(WEAR,d.worn)?d.worn:'',sound:d.sound!==false,setup:true,name:String(d.name||'').slice(0,30),cur:String(d.cur??f.cur).slice(0,4),goal:Math.round(+d.goal),
     by:validDate(d.by)?d.by:f.by,start:validDate(d.start)?d.start:f.start,
     tx:d.tx.filter(t=>t&&Number.isFinite(t.amt)&&validDate(t.date)).map(t=>({id:String(t.id).replace(/\W/g,''),amt:Math.round(t.amt),note:String(t.note||'').slice(0,40),date:t.date}))};
 }
@@ -52,7 +53,7 @@ function mascot(level){
   <ellipse cx="111" cy="118" rx="80" ry="70" fill="#7a3cc0"/><ellipse cx="122" cy="118" rx="76" ry="70" fill="#d7b3e2"/>
   <rect x="100" y="55" width="40" height="8" rx="4" fill="#7a3cc0"/>
   <ellipse cx="121" cy="130" rx="20" ry="13" fill="#e89ac4"/><circle cx="114" cy="130" r="3.5" fill="#4b2386"/><circle cx="128" cy="130" r="3.5" fill="#4b2386"/>
-  ${face}${level==='zero'?coin(198,183,1):coin(36,183,level==='max'?4:level==='high'?2:1)+coin(204,183,level==='max'?5:3)}</svg>`;
+  ${face}${WEAR[S.worn]||''}${level==='zero'?coin(198,183,1):coin(36,183,level==='max'?4:level==='high'?2:1)+coin(204,183,level==='max'?5:3)}</svg>`;
 }
 const level=()=>{const r=total()/S.goal;return total()<=0?'zero':r>=1?'max':r>=.5?'high':'some'};
 const logo=`<svg viewBox="0 0 100 100" width="34" height="34" aria-hidden="true"><g fill="#c39bfa"><rect x="18" y="62" width="64" height="16" rx="8"/><rect x="24" y="42" width="64" height="16" rx="8"/><rect x="12" y="22" width="64" height="16" rx="8"/></g></svg>`;
@@ -62,15 +63,16 @@ const foot=(a,b)=>`<footer>${a}${b||''}</footer>`;
 const primary=(label,attr)=>`<button class="btn primary" ${attr}>${label}</button>`;
 const plain=(label,attr)=>`<button class="btn" ${attr}>${label}</button>`;
 const curSelect=v=>{const list=['E£','$','€','£','SAR ','AED ','KWD ','QAR '];if(!list.includes(v))list.push(v);return`<label>Currency<select name="cur">${list.map(c=>`<option value="${esc(c)}"${c===v?' selected':''}>${esc(c.trim())}</option>`).join('')}</select></label>`};
-const goalFields=()=>`<label>Savings goal<input name="goal" inputmode="numeric" required value="${num(S.goal)}"></label><label>Reach it by<input name="by" type="date" required min="${today()}" value="${S.by<today()?fresh().by:S.by}"></label>`;
+const goalFields=()=>`<label>What are you saving for?<select name="dream">${Object.entries(DREAMS).map(([k,v])=>`<option value="${k}"${k===S.dream?' selected':''}>${v}</option>`).join('')}</select></label><label>Savings goal<input name="goal" inputmode="numeric" required value="${num(S.goal)}"></label><label>Reach it by<input name="by" type="date" required min="${today()}" value="${S.by<today()?fresh().by:S.by}"></label>`;
 
 const views={
   setup:()=>`<main><div class="pet large">${mascot('some')}</div><div style="text-align:center"><div class="mid">Set your goal</div><p class="mute">You can change this any time.</p></div>
     <form id="setup">${goalFields()}${curSelect(S.cur)}<label>Your name (optional)<input name="name" maxlength="30" autocomplete="off"></label>${primary('Start saving','')}</form></main>`,
 
   home:()=>{const t=total(),p=plan();return`<header><span>${logo}</span><span></span><button class="avatar" data-go="settings" aria-label="Settings">${esc((S.name.trim()[0]||'⚙').toUpperCase())}</button></header>
-    <main><div class="hero">${logo.replace('width="34" height="34"','')}<small>stacked</small><div class="big">${money(thisMonth())}</div><button class="pill" data-go="tx">☰ Saved This Month</button></div>
-    <div class="card"><div class="pet">${mascot(level())}</div><div class="mid">${money(t)}</div><div class="bar"><i style="width:${Math.min(100,Math.max(0,t/S.goal*100))}%"></i></div><div class="mute">Goal ${short(S.goal)}</div><button class="pill" data-go="savings">🐷 My Savings</button></div>
+    <main><div class="hero">${logo.replace('width="34" height="34"','')}<small>stacked</small><div class="big" data-count="${thisMonth()}">${money(thisMonth())}</div><button class="pill" data-go="tx">☰ Saved This Month</button></div>
+    <nav class="tiles"><button data-go="dream"><span>${{house:'🏠',car:'🚗',trip:'🏝️',wedding:'💍',other:'🚀'}[S.dream]}</span>Dream<small>${stagesBuilt()}/6 built</small></button><button data-go="shop"><span>🛍️</span>Shop<small>🪙 ${num(coins())}</small></button><button data-go="trophies"><span>🏆</span>Trophies<small>${streak()?`🔥 ${streak()} mo streak`:`${unlocked().length}/${ACH.length}`}</small></button></nav>
+    <div class="card"><button class="pet" data-oink aria-label="Pet the piggy">${mascot(level())}</button><div class="mid" data-count="${t}">${money(t)}</div><div class="bar"><i style="width:${Math.min(100,Math.max(0,t/S.goal*100))}%"></i></div><div class="mute">Goal ${short(S.goal)}</div><button class="pill" data-go="savings">🐷 My Savings</button></div>
     <div class="card"><div class="plan"><svg viewBox="0 0 48 48" fill="none" stroke="#c39bfa" stroke-width="3" stroke-linecap="round"><rect x="5" y="9" width="38" height="34" rx="6"/><path d="M5 19h38M15 4v9M33 4v9M24 26v9"/></svg>
       <div><div class="mid" style="margin:0">${money(p.need)}</div><div class="mute">${p.late?'left, and your goal date has passed':p.left?'a month to hit your goal':'left to save. Goal reached!'}</div></div></div><button class="pill" data-go="plan">↗ Monthly Plan</button></div></main>
     ${foot(primary('Stack It','data-go="add"'))}`},
@@ -100,15 +102,18 @@ const views={
     <div class="months">${[...'JFMAMJJASOND'].map((c,i)=>i===m?`<b>${c}</b>`:`<span>${c}</span>`).join('')}</div><div class="mute">- - - Plan average ${money(p.avg)} a month · ${y}</div></div></main>
     ${foot(primary('Edit Goal','data-go="settings"'))}`},
 
-  settings:()=>`${head('Settings')}<main><form id="settings">${goalFields()}${curSelect(S.cur)}<label>Your name<input name="name" maxlength="30" autocomplete="off" value="${esc(S.name)}"></label>${primary('Save','')}</form>
+  settings:()=>`${head('Settings')}<main><form id="settings">${goalFields()}${curSelect(S.cur)}<label>Your name<input name="name" maxlength="30" autocomplete="off" value="${esc(S.name)}"></label><label class="check"><input type="checkbox" name="sound"${S.sound?' checked':''}> Sound effects</label>${primary('Save','')}</form>
     <p class="mute">Your savings are stored only on this phone. Save a backup now and then, so you don't lose them if you change phones or clear browser data.</p>
     ${plain('Save Backup','data-export')}${plain('Restore Backup','data-import')}<input id="file" type="file" accept=".json,application/json" hidden>${plain('Erase Everything','data-erase')}</main>`
 };
 
 let view='home',A={};
-function render(){
-  if(!S.setup)view='setup';
+Object.assign(views,gameViews);
+function render(still){
+  if(!S.setup||!views[view])view=S.setup?'home':'setup';
   $('#app').innerHTML=views[view]();
+  $('#app').classList.remove('enter');
+  if(!still){void $('#app').offsetWidth;$('#app').classList.add('enter');document.querySelectorAll('[data-count]').forEach(countUp)}
   if(view==='add')paintAmount();
 }
 function paintAmount(){$('#amt').textContent=S.cur+num(A.amt)}
@@ -135,11 +140,14 @@ function confirmEntry(){
   if(A.date>today())return toast('The date cannot be in the future');
   const rest=total()-(A.id?S.tx.find(t=>t.id===A.id).amt:0);
   if(A.out&&A.amt>rest)return toast(`You only have ${money(Math.max(0,rest))} saved`);
-  const before=total(),e={id:A.id||Date.now().toString(36)+Math.random().toString(36).slice(2,6),amt:A.out?-A.amt:A.amt,note:A.note,date:A.date};
+  const before=snapshot(),e={id:A.id||Date.now().toString(36)+Math.random().toString(36).slice(2,6),amt:A.out?-A.amt:A.amt,note:A.note,date:A.date};
   const i=S.tx.findIndex(t=>t.id===e.id);i<0?S.tx.push(e):S.tx[i]=e;
   if(!save())return;
-  navigator.vibrate?.(30);back();
-  toast(before<S.goal&&total()>=S.goal?'🎉 Goal reached!':A.id?'Entry updated':A.out?'Taken out':`Stacked ${money(A.amt)}`);
+  navigator.vibrate?.(30);
+  const {id,out,amt}=A;
+  // Going back closes any open popup, so show the reward after it has happened.
+  const done=()=>{if(id||out)toast(id?'Entry updated':'Taken out');else celebrate(before,amt)};
+  if(history.state){addEventListener('popstate',done,{once:true});back()}else{back();done()}
   A={};
 }
 
@@ -148,7 +156,9 @@ document.addEventListener('click',e=>{
   const d=b.dataset;
   if(d.go)go(d.go);
   else if('back' in d)back();
-  else if(d.chip)setAmount(A.amt+ +d.chip);
+  else if(d.buy)buy(d.buy);
+  else if('oink' in d){b.classList.remove('wiggle');void b.offsetWidth;b.classList.add('wiggle');rain(['🪙','💜'],8);sound([300,240])}
+  else if(d.chip){setAmount(A.amt+ +d.chip);sound([880])}
   else if(d.key)setAmount(d.key==='⌫'?Math.floor(A.amt/10):Number(String(A.amt)+d.key));
   else if('confirm' in d)confirmEntry();
   else if(d.edit)go('add',S.tx.find(t=>t.id===d.edit));
@@ -170,7 +180,8 @@ document.addEventListener('submit',e=>{
   const f=new FormData(e.target),goal=Number(String(f.get('goal')).replace(/[^\d]/g,''));
   if(!(goal>0))return toast('Enter a goal above zero');
   const first=!S.setup;
-  Object.assign(S,{setup:true,goal,by:f.get('by'),cur:f.get('cur'),name:String(f.get('name')).trim()});
+  if(!first)S.sound=f.has('sound');
+  Object.assign(S,{setup:true,dream:f.get('dream'),goal,by:f.get('by'),cur:f.get('cur'),name:String(f.get('name')).trim()});
   if(!save())return;
   if(first){view='home';render()}else{back();toast('Saved')}
 });
