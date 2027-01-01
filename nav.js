@@ -2,7 +2,7 @@
 /* Bottom menu bar and the More page. */
 const TABS=[['home','🐵','Home'],['dream','🔨','Build'],['add','＋','Stack It'],['plan','📅','Plan'],['more','☰','More']];
 const ROOTS=['home','dream','plan','more'];
-const NO_TABS=['setup','budget','add'];
+const NO_TABS=['setup','budget','add','newgoal'];
 const MORE=[['savings','💰','My savings','Total, rank and milestones'],['tx','🧾','History','See, edit or delete what you saved'],['out','↩️','Take money out','Record money you used'],
   ['shop','🛍️','Shop','Spend pretend coins'],['trophies','🏆','Trophies','Your wall, medals and achievements'],['budget','🧮','My budget','How long until you reach your goal'],['settings','⚙️','Settings & backup','Goal, currency, name, sound, backup']];
 const navViews={
@@ -17,6 +17,7 @@ function frame(){
     if(view==='tx')main.prepend(...foot.children);else main.append(...foot.children);
     foot.remove();
   }
+  if(allGoals().length>1&&['dream','plan','savings','tx','settings','result','trophies'].includes(view))main.insertAdjacentHTML('afterbegin',goalSwitcher());
   if(ROOTS.includes(view)){const back=app.querySelector('header [data-back]');if(back)back.style.visibility='hidden'}
   app.insertAdjacentHTML('beforeend',`<nav class="tabs" aria-label="Main menu">${TABS.map(([v,i,name])=>`<button data-tab="${v}"${v===view?' aria-current="page"':''}${v==='add'?' class="stack"':''}><span>${i}</span>${name}</button>`).join('')}</nav>`);
 }

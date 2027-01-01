@@ -57,7 +57,7 @@ const ACH=[
   ['🕳️','Minimalist','Buy Nothing',()=>(S.bought.nothing||0)>0],
   ['🛍️','Big Spender','Buy 5 things in the shop',()=>Object.values(S.bought).reduce((a,b)=>a+b,0)>=5]
 ];
-const unlocked=()=>ACH.filter(a=>a[3]());
+const unlocked=()=>ACH.filter(a=>allGoals().some(g=>across(g,a[3])));
 
 /* id, icon, name, price, type, line */
 const SHOP=[
@@ -79,7 +79,7 @@ const WEAR={
   phones:'<path d="M50 112q0-64 72-64t72 64" stroke="#1b1524" stroke-width="10" fill="none"/><g fill="#ff5d86"><rect x="38" y="98" width="22" height="38" rx="10"/><rect x="186" y="98" width="22" height="38" rx="10"/></g>',
   crown:'<path d="M88 60l-6-44 22 20 18-30 18 30 22-20-6 44z" fill="#f4b53a" stroke="#c77d1b" stroke-width="3"/>'
 };
-const coinsEarned=()=>Math.floor(Math.max(0,total())/unit()*10)+unlocked().length*15;
+const coinsEarned=()=>sumGoals(()=>Math.floor(Math.max(0,total())/unit()*10))+unlocked().length*15;
 const coins=()=>Math.max(0,coinsEarned()-S.spent);
 
 const gameViews={

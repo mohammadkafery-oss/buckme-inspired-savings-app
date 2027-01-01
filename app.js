@@ -8,15 +8,16 @@ const today=()=>iso(new Date());
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const validDate=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&!isNaN(day(s));
 
-function fresh(){const n=new Date();return{setup:false,name:'',cur:'E£',goal:500000,by:iso(new Date(n.getFullYear()+1,n.getMonth(),n.getDate())),start:today(),tx:[],dream:'house',bought:{},spent:0,worn:'',sound:true,base:0,prices:{},custom:{},units:[],budget:null,fed:0}}
-function clean(d){
+function fresh(){const n=new Date();return{setup:false,name:'',cur:'E£',goal:500000,by:iso(new Date(n.getFullYear()+1,n.getMonth(),n.getDate())),start:today(),tx:[],dream:'house',bought:{},spent:0,worn:'',sound:true,base:0,prices:{},custom:{},units:[],budget:null,fed:0,label:'',goals:[],at:0}}
+function cleanOne(d){
   if(!d||!Array.isArray(d.tx)||!(d.goal>0))throw Error('bad');
   const f=fresh();
   const bought={};for(const[k,v]of Object.entries(d.bought||{}))if(SHOP.some(x=>x[0]===k)&&v>0)bought[k]=Math.floor(v);
-  return{...cleanBuild(d),dream:Object.hasOwn(DREAMS,d.dream)?d.dream:f.dream,bought,spent:d.spent>0?Math.floor(d.spent):0,worn:Object.hasOwn(WEAR,d.worn)?d.worn:'',sound:d.sound!==false,setup:true,name:String(d.name||'').slice(0,30),cur:String(d.cur??f.cur).slice(0,4),goal:Math.round(+d.goal),
+  return{label:String(d.label||'').slice(0,24),...cleanBuild(d),dream:Object.hasOwn(DREAMS,d.dream)?d.dream:f.dream,bought,spent:d.spent>0?Math.floor(d.spent):0,worn:Object.hasOwn(WEAR,d.worn)?d.worn:'',sound:d.sound!==false,setup:true,name:String(d.name||'').slice(0,30),cur:String(d.cur??f.cur).slice(0,4),goal:Math.round(+d.goal),
     by:validDate(d.by)?d.by:f.by,start:validDate(d.start)?d.start:f.start,
     tx:d.tx.filter(t=>t&&Number.isFinite(t.amt)&&validDate(t.date)).map(t=>({id:String(t.id).replace(/\W/g,''),amt:Math.round(t.amt),note:String(t.note||'').slice(0,40),date:t.date}))};
 }
+function clean(d){const one=cleanOne(d);return{...one,...cleanGoals(d,one,cleanOne)}}
 let S;try{const raw=localStorage.getItem(KEY);S=raw?clean(JSON.parse(raw)):fresh()}catch{S=fresh()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch{toast('Could not save on this phone');return false}}
 
@@ -53,12 +54,14 @@ const views={
   setup:()=>`<main><div class="pet large">${mascot('some')}</div><div style="text-align:center"><div class="mid">What are you saving for?</div><p class="mute">You can change this any time.</p></div>
     <form id="setup">${goalFields(true)}${curSelect(S.cur)}<label>Your name (optional)<input name="name" maxlength="30" autocomplete="off"></label>${primary('Next','')}</form></main>`,
 
-  home:()=>{const t=total(),p=plan();return`<header><span>${logo}</span><span></span><button class="avatar" data-go="settings" aria-label="Settings">${esc((S.name.trim()[0]||'⚙').toUpperCase())}</button></header>
-    <main><div class="hero">${logo.replace('width="34" height="34"','')}<small>stacked</small><div class="big" data-count="${thisMonth()}">${money(thisMonth())}</div><button class="pill" data-go="tx">☰ Saved This Month</button></div>
+  home:()=>{const t=total(),p=plan(),month=sumGoals(thisMonth);return`<header><span>${logo}</span><span></span><button class="avatar" data-go="settings" aria-label="Settings">${esc((S.name.trim()[0]||'⚙').toUpperCase())}</button></header>
+    <main><div class="hero">${logo.replace('width="34" height="34"','')}<small>stacked</small><div class="big" data-count="${month}">${money(month)}</div><div class="month">Saved this month</div></div>
+    ${goalList()}
     
-    <div class="card"><div id="bubble" class="bubble" role="status"></div><button class="pet touch" data-oink aria-label="Poke the monkey">${scene()}</button>${palButtons()}<div class="mid" data-count="${t}">${money(t)}</div><div class="bar"><i style="width:${Math.min(100,Math.max(0,t/S.goal*100))}%"></i></div><div class="mute">Goal ${short(S.goal)}</div><button class="pill" data-go="savings">🐵 My Savings</button></div>
+    <h2>${esc(goalName(S))}</h2><div class="card"><div id="bubble" class="bubble" role="status"></div><button class="pet touch" data-oink aria-label="Poke the monkey">${scene()}</button>${palButtons()}<div class="mid" data-count="${t}">${money(t)}</div><div class="bar"><i style="width:${Math.min(100,Math.max(0,t/S.goal*100))}%"></i></div><div class="mute">Goal ${short(S.goal)}</div><button class="pill" data-go="savings">🐵 My Savings</button></div>
     <div class="card"><div class="plan"><svg viewBox="0 0 48 48" fill="none" stroke="#c39bfa" stroke-width="3" stroke-linecap="round"><rect x="5" y="9" width="38" height="34" rx="6"/><path d="M5 19h38M15 4v9M33 4v9M24 26v9"/></svg>
-      <div><div class="mid" style="margin:0">${money(p.need)}</div><div class="mute">${p.late?'left, and your goal date has passed':p.left?'a month to hit your goal':'left to save. Goal reached!'}</div></div></div><button class="pill" data-go="plan">↗ Monthly Plan</button></div></main>
+      <div><div class="mid" style="margin:0">${money(p.need)}</div><div class="mute">${p.late?'left, and your goal date has passed':p.left?'a month to hit your goal':'left to save. Goal reached!'}</div></div></div><button class="pill" data-go="plan">↗ Monthly Plan</button></div>
+    <div class="quick"><button data-go="shop"><span>🛍️</span>Shop<small>🪙 ${num(coins())}</small></button><button data-go="trophies"><span>🏆</span>Trophies<small>${unlocked().length}/${ACH.length}</small></button><button data-go="tx"><span>🧾</span>History<small>${S.tx.length} entries</small></button></div></main>
     ${foot(primary('Stack It','data-go="add"'))}`},
 
   savings:()=>{const t=total(),r=t/S.goal;let i=0;RANKS.forEach((x,k)=>{if(r>=x[0])i=k});const next=RANKS[i+1];
@@ -68,6 +71,7 @@ const views={
     ${foot(primary('Stack It','data-go="add"'),plain('View Transactions','data-go="tx"'))}`},
 
   add:()=>`${head(A.out?'Take Money Out':A.id?'Edit Entry':'Stack It')}<main>
+    ${!A.id&&allGoals().length>1?`<label>${A.out?'Take from':'Save to'}<select id="goalpick">${allGoals().map((g,i)=>`<option value="${i}"${i===S.at?' selected':''}>${ICONS[g.dream]} ${esc(goalName(g))}</option>`).join('')}</select></label>`:''}
     <div class="chips">${[500,1000,5000,10000].map(n=>`<button data-chip="${n}">+${num(n)}</button>`).join('')}</div>
     <div class="amount" id="amt" aria-live="polite"></div>
     <div class="pad">${['1','2','3','4','5','6','7','8','9','000','0','⌫'].map(k=>`<button data-key="${k}"${k==='⌫'?' aria-label="Delete digit"':''}>${k}</button>`).join('')}</div>
@@ -86,13 +90,13 @@ const views={
     <div class="months">${[...'JFMAMJJASOND'].map((c,i)=>i===m?`<b>${c}</b>`:`<span>${c}</span>`).join('')}</div><div class="mute">- - - Plan average ${money(p.avg)} a month · ${y}</div></div></main>
     ${foot(primary('Time To My Goal',`data-go="${S.budget?'result':'budget'}"`),plain('Edit Goal','data-go="settings"'))}`},
 
-  settings:()=>`${head('Settings')}<main><form id="settings">${goalFields()}${curSelect(S.cur)}<label>Your name<input name="name" maxlength="30" autocomplete="off" value="${esc(S.name)}"></label><label class="check"><input type="checkbox" name="sound"${S.sound?' checked':''}> Sound effects</label>${primary('Save','')}</form>
+  settings:()=>`${head('Settings')}<main><form id="settings"><label>Goal name<input name="label" maxlength="24" autocomplete="off" placeholder="${DREAMS[S.dream]}" value="${esc(S.label)}"></label>${goalFields()}${curSelect(S.cur)}<label>Your name<input name="name" maxlength="30" autocomplete="off" value="${esc(S.name)}"></label><label class="check"><input type="checkbox" name="sound"${S.sound?' checked':''}> Sound effects</label>${primary('Save','')}</form>
     <p class="mute">Your savings are stored only on this phone. Save a backup now and then, so you don't lose them if you change phones or clear browser data.</p>
-    ${plain('Save Backup','data-export')}${plain('Restore Backup','data-import')}<input id="file" type="file" accept=".json,application/json" hidden>${plain('Erase Everything','data-erase')}</main>`
+    ${plain('Save Backup','data-export')}${plain('Restore Backup','data-import')}<input id="file" type="file" accept=".json,application/json" hidden>${allGoals().length>1?plain('Delete This Goal','data-delgoal'):''}${plain('Erase Everything','data-erase')}</main>`
 };
 
 let view='home',A={};
-Object.assign(views,gameViews,planViews,navViews);
+Object.assign(views,gameViews,planViews,navViews,goalViews);
 function render(still){
   if(!S.setup||!views[view])view=S.setup?'home':'setup';
   $('#app').innerHTML=views[view]();
@@ -146,6 +150,8 @@ document.addEventListener('click',e=>{
   else if(d.buy)buy(d.buy);
   else if(d.price)editPrice(d.price);
   else if(d.pace)pickPace(d.pace);
+  else if(d.goal){switchGoal(+d.goal);save();const y=$('main').scrollTop;render(true);$('main').scrollTop=y}
+  else if('delgoal' in d)ask(`Delete "${goalName(S)}" and its history? This cannot be undone.`,'Delete Goal',()=>{deleteGoal();save();render();toast('Goal deleted')});
   else if(d.idea)addItem(d.idea);
   else if('additem' in d)addItem();
   else if('addunit' in d)addUnit();
@@ -165,6 +171,7 @@ document.addEventListener('click',e=>{
   else if('erase' in d)ask('Erase all your savings data? This cannot be undone.','Erase Everything',()=>{S=fresh();save();const n=history.state?.d||0;view='home';n?history.go(-n):render()});
 });
 document.addEventListener('change',async e=>{
+  if(e.target.id==='goalpick'){A.note=$('#note').value;A.date=$('#date').value||today();switchGoal(+e.target.value);save();return render(true)}
   if(e.target.id!=='file'||!e.target.files[0])return;
   try{const d=clean(JSON.parse(await e.target.files[0].text()));ask('Replace what is on this phone with the backup?','Restore',()=>{S=d;save();back();toast('Backup restored')})}
   catch{toast('That file is not a Stacked backup')}
@@ -172,12 +179,14 @@ document.addEventListener('change',async e=>{
 });
 document.addEventListener('submit',e=>{
   e.preventDefault();
+  if(e.target.id==='newgoal')return addGoal(new FormData(e.target));
   if(e.target.id==='budget')return saveBudget(new FormData(e.target));
   const f=new FormData(e.target),goal=Number(String(f.get('goal')).replace(/[^\d]/g,''));
   if(!(goal>0))return toast('Enter a goal above zero');
   const first=!S.setup;
   if(!first)S.sound=f.has('sound');
   if(goal!==S.goal)S.base=0;
+  if(f.has('label'))S.label=String(f.get('label')).trim();
   Object.assign(S,{setup:true,dream:f.get('dream'),goal,by:f.get('by')||S.by,cur:f.get('cur'),name:String(f.get('name')).trim()});
   if(!save())return;
   if(first){view='home';render();go('budget')}else{back();toast('Saved')}
