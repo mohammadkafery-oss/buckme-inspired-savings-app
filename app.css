@@ -108,3 +108,12 @@ button.pet{display:block;width:100%}
 .drop{position:fixed;top:-40px;z-index:6;pointer-events:none;animation:fall 1.8s ease-in forwards}
 @keyframes fall{to{transform:translateY(105vh) rotate(380deg)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+button.pet .scene{height:auto;animation:none}
+.item-row{align-items:flex-start}
+.meter{display:block;height:6px;background:#43344f;border-radius:6px;margin-top:6px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--grad)}
+.pet .scene,.card .scene{height:auto}
+.scene circle{animation:none!important}
+.hammer{transform-box:fill-box;transform-origin:bottom left;animation:hit .7s ease-in-out infinite}
+@keyframes hit{50%{transform:rotate(35deg)}}
+a{color:var(--accent)}

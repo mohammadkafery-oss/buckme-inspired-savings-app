@@ -8,12 +8,12 @@ const today=()=>iso(new Date());
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const validDate=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&!isNaN(day(s));
 
-function fresh(){const n=new Date();return{setup:false,name:'',cur:'E£',goal:500000,by:iso(new Date(n.getFullYear()+1,n.getMonth(),n.getDate())),start:today(),tx:[],dream:'house',bought:{},spent:0,worn:'',sound:true}}
+function fresh(){const n=new Date();return{setup:false,name:'',cur:'E£',goal:500000,by:iso(new Date(n.getFullYear()+1,n.getMonth(),n.getDate())),start:today(),tx:[],dream:'house',bought:{},spent:0,worn:'',sound:true,base:0,prices:{},custom:{},units:[]}}
 function clean(d){
   if(!d||!Array.isArray(d.tx)||!(d.goal>0))throw Error('bad');
   const f=fresh();
   const bought={};for(const[k,v]of Object.entries(d.bought||{}))if(SHOP.some(x=>x[0]===k)&&v>0)bought[k]=Math.floor(v);
-  return{dream:Object.hasOwn(DREAMS,d.dream)?d.dream:f.dream,bought,spent:d.spent>0?Math.floor(d.spent):0,worn:Object.hasOwn(WEAR,d.worn)?d.worn:'',sound:d.sound!==false,setup:true,name:String(d.name||'').slice(0,30),cur:String(d.cur??f.cur).slice(0,4),goal:Math.round(+d.goal),
+  return{...cleanBuild(d),dream:Object.hasOwn(DREAMS,d.dream)?d.dream:f.dream,bought,spent:d.spent>0?Math.floor(d.spent):0,worn:Object.hasOwn(WEAR,d.worn)?d.worn:'',sound:d.sound!==false,setup:true,name:String(d.name||'').slice(0,30),cur:String(d.cur??f.cur).slice(0,4),goal:Math.round(+d.goal),
     by:validDate(d.by)?d.by:f.by,start:validDate(d.start)?d.start:f.start,
     tx:d.tx.filter(t=>t&&Number.isFinite(t.amt)&&validDate(t.date)).map(t=>({id:String(t.id).replace(/\W/g,''),amt:Math.round(t.amt),note:String(t.note||'').slice(0,40),date:t.date}))};
 }
@@ -39,22 +39,6 @@ function plan(){
   return{need,left,late:end<now&&left>0,diff:Math.round(total()-S.goal*share),avg:S.goal/Math.max(1,Math.round((end-start)/2629800000))};
 }
 
-function mascot(level){
-  const coin=(x,y,n)=>Array.from({length:n},(_,i)=>`<g transform="translate(${x} ${y-i*9})"><ellipse cy="5" rx="21" ry="8" fill="#c77d1b"/><ellipse rx="21" ry="8" fill="#f4b53a"/><ellipse rx="11" ry="3.5" fill="none" stroke="#c77d1b" stroke-width="2"/></g>`).join('');
-  const eye=x=>`<circle cx="${x}" cy="104" r="14" fill="#fff6ea"/><circle cx="${x+2}" cy="107" r="7" fill="#4b2386"/><circle cx="${x+4}" cy="104" r="2" fill="#fff"/>`;
-  const s='fill="none" stroke="#4b2386" stroke-width="5" stroke-linecap="round"';
-  const face=level==='max'
-    ?`<path d="M72 92h96l-6 20q-18 12-34-4h-16q-16 16-34 4z" fill="#22103a"/><path d="M98 148q22 34 46 0z" fill="#4b2386"/>`
-    :level==='zero'
-    ?`${eye(96)}${eye(142)}<path d="M80 96h32M126 96h32" ${s}/><path d="M104 156q15-16 30 0" ${s}/>`
-    :`${eye(96)}${eye(142)}<path d="M84 84q12-7 24 0M132 84q12-7 24 2" ${s}/><path d="M104 144q17 ${level==='high'?22:13} 34-2" ${s}/>`;
-  return`<svg viewBox="0 0 240 210" role="img" aria-label="Piggy mascot"><ellipse cx="118" cy="190" rx="80" ry="9" fill="#0005"/>
-  <path d="M55 76L48 28q28 2 45 26zM150 52q18-24 44-26l-6 50z" fill="#7a3cc0"/>
-  <ellipse cx="111" cy="118" rx="80" ry="70" fill="#7a3cc0"/><ellipse cx="122" cy="118" rx="76" ry="70" fill="#d7b3e2"/>
-  <rect x="100" y="55" width="40" height="8" rx="4" fill="#7a3cc0"/>
-  <ellipse cx="121" cy="130" rx="20" ry="13" fill="#e89ac4"/><circle cx="114" cy="130" r="3.5" fill="#4b2386"/><circle cx="128" cy="130" r="3.5" fill="#4b2386"/>
-  ${face}${WEAR[S.worn]||''}${level==='zero'?coin(198,183,1):coin(36,183,level==='max'?4:level==='high'?2:1)+coin(204,183,level==='max'?5:3)}</svg>`;
-}
 const level=()=>{const r=total()/S.goal;return total()<=0?'zero':r>=1?'max':r>=.5?'high':'some'};
 const logo=`<svg viewBox="0 0 100 100" width="34" height="34" aria-hidden="true"><g fill="#c39bfa"><rect x="18" y="62" width="64" height="16" rx="8"/><rect x="24" y="42" width="64" height="16" rx="8"/><rect x="12" y="22" width="64" height="16" rx="8"/></g></svg>`;
 
@@ -71,8 +55,8 @@ const views={
 
   home:()=>{const t=total(),p=plan();return`<header><span>${logo}</span><span></span><button class="avatar" data-go="settings" aria-label="Settings">${esc((S.name.trim()[0]||'⚙').toUpperCase())}</button></header>
     <main><div class="hero">${logo.replace('width="34" height="34"','')}<small>stacked</small><div class="big" data-count="${thisMonth()}">${money(thisMonth())}</div><button class="pill" data-go="tx">☰ Saved This Month</button></div>
-    <nav class="tiles"><button data-go="dream"><span>${{house:'🏠',car:'🚗',trip:'🏝️',wedding:'💍',other:'🚀'}[S.dream]}</span>Dream<small>${stagesBuilt()}/6 built</small></button><button data-go="shop"><span>🛍️</span>Shop<small>🪙 ${num(coins())}</small></button><button data-go="trophies"><span>🏆</span>Trophies<small>${streak()?`🔥 ${streak()} mo streak`:`${unlocked().length}/${ACH.length}`}</small></button></nav>
-    <div class="card"><button class="pet" data-oink aria-label="Pet the piggy">${mascot(level())}</button><div class="mid" data-count="${t}">${money(t)}</div><div class="bar"><i style="width:${Math.min(100,Math.max(0,t/S.goal*100))}%"></i></div><div class="mute">Goal ${short(S.goal)}</div><button class="pill" data-go="savings">🐷 My Savings</button></div>
+    <nav class="tiles"><button data-go="dream"><span>${{house:'🏠',car:'🚗',trip:'🏝️',wedding:'💍',other:'🚀'}[S.dream]}</span>Build<small>${own()?`${items().length} items`:`${stagesBuilt()}/${items().length} covered`}</small></button><button data-go="shop"><span>🛍️</span>Shop<small>🪙 ${num(coins())}</small></button><button data-go="trophies"><span>🏆</span>Trophies<small>${streak()?`🔥 ${streak()} mo streak`:`${unlocked().length}/${ACH.length}`}</small></button></nav>
+    <div class="card"><button class="pet" data-oink aria-label="Poke the monkey">${scene()}</button><div class="mid" data-count="${t}">${money(t)}</div><div class="bar"><i style="width:${Math.min(100,Math.max(0,t/S.goal*100))}%"></i></div><div class="mute">Goal ${short(S.goal)}</div><button class="pill" data-go="savings">🐵 My Savings</button></div>
     <div class="card"><div class="plan"><svg viewBox="0 0 48 48" fill="none" stroke="#c39bfa" stroke-width="3" stroke-linecap="round"><rect x="5" y="9" width="38" height="34" rx="6"/><path d="M5 19h38M15 4v9M33 4v9M24 26v9"/></svg>
       <div><div class="mid" style="margin:0">${money(p.need)}</div><div class="mute">${p.late?'left, and your goal date has passed':p.left?'a month to hit your goal':'left to save. Goal reached!'}</div></div></div><button class="pill" data-go="plan">↗ Monthly Plan</button></div></main>
     ${foot(primary('Stack It','data-go="add"'))}`},
@@ -157,6 +141,11 @@ document.addEventListener('click',e=>{
   if(d.go)go(d.go);
   else if('back' in d)back();
   else if(d.buy)buy(d.buy);
+  else if(d.price)editPrice(d.price);
+  else if('additem' in d)addItem();
+  else if('addunit' in d)addUnit();
+  else if(d.unit)ask('Remove this unit price?','Remove',()=>{S.units.splice(+d.unit,1);save();render(true)});
+  else if('usesum' in d){const sum=Math.round(items().reduce((s,x)=>s+x.cost,0));S.base||=S.goal;S.goal=sum;save();render(true);toast('Goal updated')}
   else if('oink' in d){b.classList.remove('wiggle');void b.offsetWidth;b.classList.add('wiggle');rain(['🪙','💜'],8);sound([300,240])}
   else if(d.chip){setAmount(A.amt+ +d.chip);sound([880])}
   else if(d.key)setAmount(d.key==='⌫'?Math.floor(A.amt/10):Number(String(A.amt)+d.key));
@@ -181,6 +170,7 @@ document.addEventListener('submit',e=>{
   if(!(goal>0))return toast('Enter a goal above zero');
   const first=!S.setup;
   if(!first)S.sound=f.has('sound');
+  if(goal!==S.goal)S.base=0;
   Object.assign(S,{setup:true,dream:f.get('dream'),goal,by:f.get('by'),cur:f.get('cur'),name:String(f.get('name')).trim()});
   if(!save())return;
   if(first){view='home';render()}else{back();toast('Saved')}

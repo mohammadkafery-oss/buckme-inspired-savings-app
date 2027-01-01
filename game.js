@@ -2,27 +2,8 @@
 /* Game layer: dream builder, brick wall, medals, achievements, shop, effects.
    Coins are play money. Spending them never changes real savings. */
 const DREAMS={house:'A house',car:'A car',trip:'A trip',wedding:'A wedding',other:'Something else'};
-const STAGES={
-  house:['Land','Foundation','Walls','Roof','Door & windows','Garden'],
-  car:['Road','Wheels','Body','Cabin','Windows','Lights'],
-  trip:['Island','Palm tree','Sunshine','Suitcase','Plane','Cocktail'],
-  wedding:['Aisle','Arch','Flowers','Cake','Rings','Hearts'],
-  other:['Launch pad','Rocket body','Nose cone','Window','Fins','Lift-off']
-};
 const AT=[.02,.15,.35,.55,.75,1];
 const ART={
-  house:['<rect x="10" y="170" width="220" height="24" rx="8" fill="#5c8f4e"/>',
-    '<rect x="50" y="156" width="140" height="16" fill="#8d8597"/>',
-    '<rect x="60" y="92" width="120" height="65" fill="#e8c9a0"/>',
-    '<path d="M46 96L120 40l74 56z" fill="#a8434f"/><rect x="156" y="48" width="14" height="28" fill="#7d3540"/>',
-    '<rect x="107" y="118" width="28" height="39" rx="3" fill="#6b4226"/><g fill="#9fd8f5"><rect x="70" y="108" width="26" height="24"/><rect x="146" y="108" width="26" height="24"/></g>',
-    '<g fill="#3e7d3a"><circle cx="30" cy="150" r="20"/><circle cx="212" cy="155" r="17"/></g><g fill="#f58fc0"><circle cx="52" cy="176" r="5"/><circle cx="68" cy="180" r="5"/><circle cx="182" cy="178" r="5"/></g>'],
-  car:['<rect x="5" y="160" width="230" height="30" fill="#4a4355"/><path d="M15 176h30M75 176h30M135 176h30M195 176h30" stroke="#f4d35e" stroke-width="4"/>',
-    '<g fill="#1b1524" stroke="#cfc8da" stroke-width="7"><circle cx="65" cy="150" r="20"/><circle cx="175" cy="150" r="20"/></g>',
-    '<path d="M25 148v-28q0-10 14-12h162q18 4 18 20v20h-22q-3-26-22-26t-22 26H87q-3-26-22-26t-22 26z" fill="#d6455d"/>',
-    '<path d="M62 109l26-37q4-5 12-5h50q8 0 13 6l29 36z" fill="#d6455d"/>',
-    '<path d="M76 104l21-28h24v28zM129 76h21q4 0 7 4l19 24h-47z" fill="#9fd8f5"/>',
-    '<circle cx="212" cy="122" r="7" fill="#ffe27a"/><rect x="25" y="117" width="10" height="13" fill="#ff9b4a"/><path d="M224 114l14-7M225 123h15" stroke="#ffe27a" stroke-width="4"/>'],
   trip:['<rect x="0" y="162" width="240" height="38" fill="#3a86b8"/><ellipse cx="120" cy="170" rx="95" ry="22" fill="#e9c77b"/>',
     '<path d="M66 166q-4-45 10-78" stroke="#8a5a32" stroke-width="10" fill="none"/><g fill="#3e9a4a"><path d="M76 88q-35-20-52 8 28-10 52-8"/><path d="M76 88q30-28 55-5-30-5-55 5"/><path d="M76 88q-5-35 26-42-18 18-26 42"/></g>',
     '<circle cx="196" cy="42" r="24" fill="#ffd25a"/>',
@@ -42,12 +23,6 @@ const ART={
     '<path d="M92 126l-28 40h28zM148 126l28 40h-28z" fill="#7a3cc0"/>',
     '<g class="flame"><path d="M100 164q20 46 40 0z" fill="#ffb13d"/><path d="M109 164q11 26 22 0z" fill="#ffe27a"/></g>']
 };
-function scene(){
-  const r=total()/S.goal,k=S.dream;
-  return`<svg class="scene" viewBox="0 0 240 200" role="img" aria-label="${DREAMS[k]} being built">${ART[k].map((a,i)=>r>=AT[i]?`<g class="built" style="animation-delay:${i*.12}s">${a}</g>`:`<g class="ghost">${a}</g>`).join('')}</svg>`;
-}
-const stagesBuilt=()=>AT.filter(a=>total()/S.goal>=a).length;
-
 /* Wall: one brick per unit saved. Big goals use bigger bricks to stay under 500. */
 const unit=()=>[10,50,100,500,1000,2000,5000,10000,50000,100000,500000,1e6].find(u=>S.goal/u<=500&&(u>=1000||S.goal<20000))||1e7;
 const bricks=()=>Math.max(0,Math.floor(total()/unit()));
@@ -80,6 +55,7 @@ const unlocked=()=>ACH.filter(a=>a[3]());
 
 /* id, icon, name, price, type, line */
 const SHOP=[
+  ['banana','🍌','Banana',5,'use','The monkey approves.'],
   ['nothing','🕳️','Nothing',10,'use','Absolutely nothing.'],
   ['happy','😊','Happiness',25,'use','Money can buy it. This once.'],
   ['air','💨','Premium Fresh Air',15,'use','Same as the free one.'],
@@ -101,10 +77,7 @@ const coinsEarned=()=>Math.floor(Math.max(0,total())/unit()*10)+unlocked().lengt
 const coins=()=>Math.max(0,coinsEarned()-S.spent);
 
 const gameViews={
-  dream:()=>{const n=stagesBuilt(),next=AT[n];return`${head('My Dream')}<main><div class="card">${scene()}<div class="mid">${n} of 6 built</div>
-    <p class="mute">${next?`Save ${money(Math.ceil(next*S.goal)-total())} more to unlock <b>${STAGES[S.dream][n]}</b>`:'You built the whole dream! 🎉'}</p></div>
-    <div class="list">${STAGES[S.dream].map((s,i)=>`<div class="tx"><span class="ic">${i<n?'✓':'🔒'}</span><span class="t"><b>${s}</b><span class="mute">at ${money(Math.ceil(AT[i]*S.goal))}</span></span></div>`).join('')}</div></main>
-    ${foot(primary('Stack It','data-go="add"'))}`},
+  dream:()=>buildView(),
 
   shop:()=>`${head('Shop')}<main><div class="card" style="padding:16px"><div class="big">🪙 ${num(coins())}</div><p class="mute">Pretend shop, no real money. You get 10 for every ${money(unit())} saved and 15 per achievement. Real savings are never spent.</p></div>
     <div class="pet">${mascot(level())}</div>
@@ -137,16 +110,19 @@ function countUp(el){
   const t0=performance.now();
   (function step(t){const k=Math.min(1,(t-t0)/700);el.textContent=money(to*(1-(1-k)**3));if(k<1&&el.isConnected)requestAnimationFrame(step)})(t0);
 }
-const snapshot=()=>({bricks:bricks(),stages:stagesBuilt(),ach:unlocked(),coins:coinsEarned()});
+const snapshot=()=>({bricks:bricks(),owned:own()?[]:ownedNames(),ach:unlocked(),coins:coinsEarned()});
 function celebrate(before,amount){
   const now=snapshot(),lines=[];
   if(now.bricks>before.bricks)lines.push(`🧱 ${num(now.bricks-before.bricks)} new brick${now.bricks-before.bricks>1?'s':''} on your wall`);
-  STAGES[S.dream].slice(before.stages,now.stages).forEach(s=>lines.push(`🔓 Unlocked: ${s}`));
+  const fresh=now.owned.filter(n=>!before.owned.includes(n));
+  fresh.slice(0,4).forEach(n=>lines.push(`🔓 Covered: ${esc(n)}`));
+  if(fresh.length>4)lines.push(`🔓 and ${fresh.length-4} more`);
+  const next=funded().find(x=>x.part<1);if(next&&next.part>0)lines.push(`🔨 ${esc(next.name)}: ${Math.floor(next.part*100)}%`);
   now.ach.filter(a=>!before.ach.includes(a)).forEach(a=>lines.push(`${a[0]} Achievement: ${a[1]}`));
   if(now.coins>before.coins)lines.push(`🪙 +${num(now.coins-before.coins)} coins`);
   rain(['🪙','🪙','✨','💜']);sound([523,659,784,1047]);
   const s=$('#sheet');
-  s.innerHTML=`<div class="win" role="dialog" aria-label="Saved"><div class="pet large">${mascot(level()==='max'?'max':'high')}</div><div class="big">+${money(amount)}</div>${lines.map((l,i)=>`<p style="animation-delay:${.2+i*.15}s">${l}</p>`).join('')}${primary('Nice!','data-no')}</div>`;
+  s.innerHTML=`<div class="win" role="dialog" aria-label="Saved"><div class="card">${scene()}</div><div class="big">+${money(amount)}</div>${lines.map((l,i)=>`<p style="animation-delay:${.2+i*.15}s">${l}</p>`).join('')}${primary('Nice!','data-no')}</div>`;
   s.hidden=false;s.onclick=e=>{if(e.target===s||e.target.closest('[data-no]'))closeSheet()};
 }
 function buy(id){
