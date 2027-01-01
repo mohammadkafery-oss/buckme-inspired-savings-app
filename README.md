@@ -17,3 +17,11 @@ When you change any app file, the installed app picks it up the next time it ope
 - Car: [Argonne National Laboratory, 2000](https://publications.anl.gov/anlpubs/2000/05/36138.pdf), Table 2.3, shares of factory manufacturing cost.
 
 Both are applied as percentages of your goal. You can replace any item with a real price.
+
+## Countries and suggested amounts
+
+Pick where you live to get a currency and, where a published figure exists, a suggested amount. Anything without one is left for you to type. The figures are stored in `data.js` with their sources; they do not update by themselves.
+
+- Homes: [Untera price-per-m² index, June 2026](https://untera.io/market-reports/global-price-per-square-meter-2026) (CC BY 4.0), asking prices.
+- Exchange rates: [fawazahmed0/exchange-api](https://github.com/fawazahmed0/exchange-api) (CC0), 1 January 2027.
+- Cars, weddings and study: the published reports linked next to each suggestion. Some wedding figures are planning estimates and are labelled as such.

@@ -8,8 +8,8 @@ const COSTS={
   house:[['lot','🌳','Land (finished lot)',13.7],['permits','📐','Permits, fees & design',7.6*C],['found','🧱','Foundation',10.5*C],['frame','🪵','Frame & roof structure',16.6*C],
     ['walls','🏠','Outside walls',5.7*C],['roof','🛖','Roofing',3.9*C],['windows','🪟','Windows & doors',3.8*C],['plumb','🚰','Plumbing',6.3*C],['elec','💡','Electrical',6.4*C],['hvac','❄️','Heating & cooling',6.5*C],
     ['drywall','🧰','Insulation & drywall',4.9*C],['floor','🟫','Floors',3.6*C],['kitchen','🍳','Kitchen & appliances',6.3*C],['inside','🎨','Paint, trim & fixtures',9.3*C],['garden','🌷','Garden, driveway & cleanup',6.5*C]],
-  car:[['frame','🔩','Chassis, suspension & drivetrain parts',14.52],['engine','⚙️','Engine',21.53],['gear','🕹️','Transmission',5.03],['wheels','🛞','Wheels & tyres',5.19],['brakes','🛑','Steering & brakes',3.94],
-    ['body','🚗','Body shell & paint',13.35],['glass','🪟','Glass',2.32],['inside','💺','Interior & electrics',10.8],['bumpers','🛡️','Bumpers & fenders',2.29],['assembly','🔧','Assembly',21.03]]
+  car:[['engine','⚙️','Engine',21.53],['gear','🕹️','Transmission',5.03],['frame','🔩','Chassis, suspension & drivetrain parts',14.52],['body','🚗','Body shell & paint',13.35],['glass','🪟','Glass',2.32],
+    ['wheels','🛞','Wheels & tyres',5.19],['brakes','🛑','Steering & brakes',3.94],['inside','💺','Interior & electrics',10.8],['bumpers','🛡️','Bumpers & fenders',2.29],['assembly','🔧','Assembly',21.03]]
 };
 const rest=100-COSTS.house.reduce((s,x)=>s+x[3],0);
 COSTS.house.push(['handover','🔑','Builder costs, sales & profit',rest]);
@@ -18,7 +18,7 @@ const SOURCES={
   car:['Argonne National Laboratory, 2000 (Table 2.3)','https://publications.anl.gov/anlpubs/2000/05/36138.pdf','Shares of what it costs a factory to make a petrol car, from a 2000 study, applied to your goal. It shows progress; it is not a shop price for each part.']
 };
 const own=()=>!COSTS[S.dream];
-const IDEAS={wedding:['Venue','Food & drinks','Dress & suit','Rings','Photos','Honeymoon'],business:['Licence & registration','Shop rent','Equipment','First stock','Branding & website','Cash reserve'],trip:['Flights','Stay','Visa','Spending money']};
+const IDEAS={wedding:['Venue','Food & drinks','Dress & suit','Rings','Photos','Honeymoon'],business:['Licence & registration','Shop rent','Equipment','First stock','Branding & website','Cash reserve'],trip:['Flights','Stay','Visa','Spending money'],study:['Tuition','Books & supplies','Laptop','Housing','Exam fees']};
 const ideas=()=>(IDEAS[S.dream]||[]).filter(n=>!(S.custom[S.dream]||[]).some(x=>x.n===n));
 function items(){
   if(own())return(S.custom[S.dream]||[]).map((x,i)=>({id:String(i),icon:'🏷️',name:x.n,cost:x.p,mine:true}));
@@ -74,7 +74,8 @@ function houseScene(f){
   ${grow(p.roof,155,50,1,1,'none')}${p.roof>0?`<path d="M90 104l70-52 70 52z" fill="#a8434f" opacity="${.25+p.roof*.75}"/>`:''}
   ${p.windows>0?`<g opacity="${.25+p.windows*.75}"><g fill="#9fd8f5" stroke="#fff" stroke-width="2"><rect x="110" y="112" width="24" height="22"/><rect x="186" y="112" width="24" height="22"/></g><rect x="147" y="128" width="26" height="37" fill="#6b4226"/></g>`:''}
   ${p.elec>=1?'<circle cx="160" cy="90" r="7" fill="#ffe27a"/>':''}${p.plumb>=1?'<path d="M223 176v-26h8" stroke="#7fb7d8" stroke-width="4" fill="none"/>':''}${p.hvac>=1?'<rect x="197" y="143" width="18" height="12" fill="#e9e2f4"/><path d="M199 147h14M199 151h14" stroke="#6f6680"/>':''}
-  ${p.floor>=1?'<rect x="101" y="162" width="118" height="3" fill="#7a4a24"/>':''}${p.kitchen>=1?'<path d="M178 70v-14h10v22" fill="#7d3540"/><g class="fly" fill="#cfc8da"><circle cx="183" cy="46" r="5"/><circle cx="190" cy="35" r="7"/></g>':''}
+  ${p.floor>0?grow(Math.min(1,p.floor),101,158,118,7,'#a8682f'):''}
+  ${p.kitchen>0?`<g opacity="${.3+p.kitchen*.7}"><rect x="178" y="142" width="38" height="16" fill="#e9e2f4"/><path d="M178 148h38M190 148v10M203 148v10" stroke="#8d8597"/><rect x="182" y="138" width="12" height="4" fill="#2a1608"/></g>`:''}${p.kitchen>=1?'<path d="M178 70v-14h10v22" fill="#7d3540"/><g class="fly" fill="#cfc8da"><circle cx="183" cy="46" r="5"/><circle cx="190" cy="35" r="7"/></g>':''}
   ${p.inside>=1?'<rect x="151" y="106" width="18" height="12" fill="#f4b53a" stroke="#fff"/>':''}
   ${p.garden>0?`<g opacity="${p.garden}" fill="#f58fc0"><circle cx="104" cy="182" r="4"/><circle cx="118" cy="184" r="4"/><circle cx="202" cy="183" r="4"/><circle cx="216" cy="181" r="4"/></g>`:''}
   ${tree}${done?monkey(160,165,'max',.26):working?monkey(78,176,p.frame>0?'high':'some',.25)+(p.frame>0?'<g class="hammer"><path d="M88 150l10-14" stroke="#c9a06b" stroke-width="4"/><rect x="92" y="130" width="14" height="8" rx="2" fill="#cfc8da"/></g>':''):monkey(75,107,'sleep',.24)+'<g class="fly" fill="#fff" font-size="13" font-weight="700"><text x="96" y="70">z</text><text x="108" y="56">Z</text></g>'}`;
@@ -97,6 +98,7 @@ function carScene(f){
 }
 function scene(){
   const svg=inner=>`<svg class="scene" viewBox="0 0 240 200" role="img" aria-label="${DREAMS[S.dream]}: ${Math.round(Math.max(0,total())/S.goal*100)}% saved">${inner}${sceneBox()}</svg>`;
+  if(S.dream==='save'){const r=total()/S.goal;return`<svg class="scene" viewBox="0 0 240 200" role="img" aria-label="Money box: ${Math.round(Math.max(0,r)*100)}% full">${ground}${moneyBox(112,56,2.5,r)}${monkey(58,178,total()<=0?'sleep':r>=1?'max':'some',.34)}</svg>`}
   if(S.dream==='house')return svg(houseScene(funded()));
   if(S.dream==='car')return svg(carScene(funded()));
   const r=total()/S.goal;
@@ -144,5 +146,5 @@ const addUnit=()=>form('Unit price',nameField('')+priceField(''),s=>{const v=rea
 function cleanBuild(d){
   const list=a=>(Array.isArray(a)?a:[]).filter(x=>x&&x.n&&x.p>0).slice(0,50).map(x=>({n:String(x.n).slice(0,40),p:+x.p}));
   const prices={};for(const k in COSTS){prices[k]={};for(const[id]of COSTS[k]){const v=d.prices?.[k]?.[id];if(v>0)prices[k][id]=Math.round(v)}}
-  return{budget:cleanBudget(d.budget),base:d.base>0?Math.round(d.base):0,prices,custom:{trip:list(d.custom?.trip),wedding:list(d.custom?.wedding),business:list(d.custom?.business),other:list(d.custom?.other)},units:list(d.units),fed:d.fed>0?Math.floor(d.fed):0};
+  return{budget:cleanBudget(d.budget),base:d.base>0?Math.round(d.base):0,prices,custom:{study:list(d.custom?.study),trip:list(d.custom?.trip),wedding:list(d.custom?.wedding),business:list(d.custom?.business),other:list(d.custom?.other)},units:list(d.units),fed:d.fed>0?Math.floor(d.fed):0};
 }

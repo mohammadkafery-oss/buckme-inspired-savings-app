@@ -2,7 +2,7 @@
 /* Several savings goals. The open goal's fields live on S, so the other screens
    work on "one goal". S.goals keeps them all; S.at says which one is open. */
 const GOAL_KEYS=['label','dream','goal','by','start','base','tx','prices','custom'];
-const ICONS={house:'🏠',car:'🚗',trip:'🏝️',wedding:'💍',business:'🏪',other:'🚀'};
+const ICONS={save:'💰',study:'🎓',house:'🏠',car:'🚗',trip:'🏝️',wedding:'💍',business:'🏪',other:'🚀'};
 const pack=g=>Object.fromEntries(GOAL_KEYS.map(k=>[k,g[k]]));
 const allGoals=()=>S.goals.length?S.goals.map((g,i)=>i===S.at?pack(S):g):[pack(S)];
 const goalName=g=>g.label||DREAMS[g.dream];
@@ -36,7 +36,7 @@ function goalList(){
 }
 const goalViews={
   newgoal:()=>`${head('New Goal')}<main><form id="newgoal">
-    <label>What are you saving for?<select name="dream">${Object.entries(DREAMS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
+    ${dreamSelect('save')}${suggestBox('save')}
     <label>Name (optional)<input name="label" maxlength="24" autocomplete="off" placeholder="Dream home, Summer trip…"></label>
     <label>How much do you need? (${esc(S.cur.trim())})<input name="goal" inputmode="numeric" required></label>
     <label>Reach it by<input name="by" type="date" required min="${today()}" value="${fresh().by}"></label>${primary('Add Goal','')}</form></main>`

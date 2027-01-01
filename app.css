@@ -190,3 +190,12 @@ header button[data-tour]{font-size:20px;font-weight:800;border:2px solid var(--a
 .talk .mute{color:#7a6a45}
 .talk button{padding:8px 14px;border-radius:20px;font-weight:800;min-width:56px}
 .at-top{top:calc(env(safe-area-inset-top) + 14px)}.at-bottom{bottom:calc(env(safe-area-inset-bottom) + 14px)}.middle{top:32%}
+/* goal suggestions */
+.suggest{display:grid;gap:8px}
+.suggest-list{display:grid;gap:8px}
+.suggest-list button{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;background:var(--card);border:2px solid #2a4a46;border-radius:16px;padding:10px 14px}
+.suggest-list button.on{border-color:var(--accent);background:#234340}
+.suggest-list small{display:block;color:#a3c2bb;font-weight:400}
+.suggest .small{font-size:12px}.suggest a{color:var(--accent)}
+.quick.two{grid-template-columns:1fr 1fr}
+.suggest-list button>b{white-space:nowrap}

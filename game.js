@@ -1,9 +1,16 @@
 'use strict';
 /* Game layer: dream builder, brick wall, medals, achievements, shop, effects.
    Coins are play money. Spending them never changes real savings. */
-const DREAMS={house:'Buying a house',car:'Buying a car',wedding:'Getting married',business:'Building a business',trip:'A trip',other:'Something else'};
+const DREAMS={save:'Just saving money',house:'Buying a house',car:'Buying a car',wedding:'Getting married',study:'Studying',business:'Building a business',trip:'A trip',other:'Something else'};
 const AT=[.02,.15,.35,.55,.75,1];
 const ART={
+  save:[],
+  study:['<rect x="52" y="60" width="96" height="118" fill="#7a4a24"/><g fill="#0e1b1a" opacity=".45"><rect x="58" y="66" width="84" height="32"/><rect x="58" y="104" width="84" height="32"/><rect x="58" y="142" width="84" height="30"/></g>',
+    '<g fill="#d6455d"><rect x="62" y="72" width="9" height="26"/><rect x="90" y="114" width="9" height="22"/></g><g fill="#3a86b8"><rect x="73" y="76" width="9" height="22"/><rect x="101" y="108" width="9" height="28"/><rect x="64" y="148" width="9" height="24"/></g><g fill="#ffc857"><rect x="84" y="70" width="9" height="28"/><rect x="112" y="112" width="9" height="24"/><rect x="76" y="150" width="9" height="22"/></g><g fill="#62d6a0"><rect x="96" y="78" width="9" height="20"/><rect x="62" y="110" width="9" height="26"/><rect x="118" y="146" width="9" height="26"/></g>',
+    '<path d="M154 140h78v8h-78zM160 148v30M226 148v30" stroke="#c9a06b" stroke-width="7" fill="#c9a06b"/>',
+    '<path d="M216 140v-30l-14-12" stroke="#cfc8da" stroke-width="5" fill="none"/><path d="M190 88l22 6-8 16z" fill="#ffc857"/>',
+    '<rect x="166" y="112" width="34" height="24" rx="3" fill="#9fd8f5" stroke="#cfc8da" stroke-width="3"/><rect x="160" y="136" width="46" height="4" rx="2" fill="#cfc8da"/>',
+    '<g class="fly"><path d="M100 30l34-14 34 14-34 14z" fill="#f4eefb"/><path d="M116 38v14q18 10 36 0V38" fill="#f4eefb"/><path d="M164 32v20" stroke="#ffc857" stroke-width="4"/></g>'],
   business:['<rect x="45" y="168" width="160" height="12" fill="#8d8597"/>',
     '<rect x="55" y="80" width="140" height="90" fill="#e8c9a0"/>',
     '<g fill="#9fd8f5"><rect x="68" y="108" width="60" height="44"/></g><rect x="145" y="108" width="36" height="62" fill="#6b4226"/>',

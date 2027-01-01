@@ -8,12 +8,12 @@ const today=()=>iso(new Date());
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const validDate=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&!isNaN(day(s));
 
-function fresh(){const n=new Date();return{setup:false,name:'',cur:'E£',goal:500000,by:iso(new Date(n.getFullYear()+1,n.getMonth(),n.getDate())),start:today(),tx:[],dream:'house',bought:{},spent:0,worn:'',sound:true,base:0,prices:{},custom:{},units:[],budget:null,fed:0,label:'',goals:[],at:0,toured:false}}
+function fresh(){const n=new Date();return{setup:false,name:'',cur:'E£',goal:500000,by:iso(new Date(n.getFullYear()+1,n.getMonth(),n.getDate())),start:today(),tx:[],dream:'house',bought:{},spent:0,worn:'',sound:true,base:0,prices:{},custom:{},units:[],budget:null,fed:0,label:'',goals:[],at:0,toured:false,country:''}}
 function cleanOne(d){
   if(!d||!Array.isArray(d.tx)||!(d.goal>0))throw Error('bad');
   const f=fresh();
   const bought={};for(const[k,v]of Object.entries(d.bought||{}))if(SHOP.some(x=>x[0]===k)&&v>0)bought[k]=Math.floor(v);
-  return{toured:d.toured===true,label:String(d.label||'').slice(0,24),...cleanBuild(d),dream:Object.hasOwn(DREAMS,d.dream)?d.dream:f.dream,bought,spent:d.spent>0?Math.floor(d.spent):0,worn:Object.hasOwn(WEAR,d.worn)?d.worn:'',sound:d.sound!==false,setup:true,name:String(d.name||'').slice(0,30),cur:String(d.cur??f.cur).slice(0,4),goal:Math.round(+d.goal),
+  return{country:typeof d.country==='string'&&(d.country===''||country(d.country))?d.country:guessCountry(d.cur??f.cur),toured:d.toured===true,label:String(d.label||'').slice(0,24),...cleanBuild(d),dream:Object.hasOwn(DREAMS,d.dream)?d.dream:f.dream,bought,spent:d.spent>0?Math.floor(d.spent):0,worn:Object.hasOwn(WEAR,d.worn)?d.worn:'',sound:d.sound!==false,setup:true,name:String(d.name||'').slice(0,30),cur:String(d.cur??f.cur).slice(0,4),goal:Math.round(+d.goal),
     by:validDate(d.by)?d.by:f.by,start:validDate(d.start)?d.start:f.start,
     tx:d.tx.filter(t=>t&&Number.isFinite(t.amt)&&validDate(t.date)).map(t=>({id:String(t.id).replace(/\W/g,''),amt:Math.round(t.amt),note:String(t.note||'').slice(0,40),date:t.date}))};
 }
@@ -23,7 +23,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catc
 
 const num=n=>Math.abs(n).toLocaleString('en-US');
 const money=n=>(n<0?'−':'')+S.cur+num(Math.round(n));
-const short=n=>S.cur+(n>=1e6?+(n/1e6).toFixed(2)+'M':n>=1e4?+(n/1e3).toFixed(1)+'K':num(n));
+const short=n=>S.cur+(n>=1e9?+(n/1e9).toFixed(2)+'B':n>=1e6?+(n/1e6).toFixed(2)+'M':n>=1e4?+(n/1e3).toFixed(1)+'K':num(n));
 const sum=a=>a.reduce((s,t)=>s+t.amt,0);
 const total=()=>sum(S.tx);
 const monthKey=()=>today().slice(0,7);
@@ -47,12 +47,15 @@ const head=t=>`<header><button data-back aria-label="Back">‹</button><span>${t
 const foot=(a,b)=>`<footer>${a}${b||''}</footer>`;
 const primary=(label,attr)=>`<button class="btn primary" ${attr}>${label}</button>`;
 const plain=(label,attr)=>`<button class="btn" ${attr}>${label}</button>`;
-const curSelect=v=>{const list=['E£','$','€','£','SAR ','AED ','KWD ','QAR '];if(!list.includes(v))list.push(v);return`<label>Currency<select name="cur">${list.map(c=>`<option value="${esc(c)}"${c===v?' selected':''}>${esc(c.trim())}</option>`).join('')}</select></label>`};
-const goalFields=first=>`<label>What are you saving for?<select name="dream">${Object.entries(DREAMS).map(([k,v])=>`<option value="${k}"${k===S.dream?' selected':''}>${v}</option>`).join('')}</select></label><label>Savings goal<input name="goal" inputmode="numeric" required value="${first?'':num(S.goal)}" placeholder="How much do you need?"></label>${first?'':`<label>Reach it by<input name="by" type="date" required min="${today()}" value="${S.by<today()?fresh().by:S.by}"></label>`}`;
+const curSelect=v=>{const list=Object.entries(CURRENCIES).map(([code,[sym]])=>[sym,code]);if(!list.some(x=>x[0]===v))list.push([v,v.trim()]);return`<label>Currency<select name="cur">${list.map(([sym,code])=>`<option value="${esc(sym)}"${sym===v?' selected':''}>${esc(code)}${sym.trim()===code?'':` (${esc(sym.trim())})`}</option>`).join('')}</select></label>`};
+const countrySelect=v=>`<label>Where do you live?<select name="country"><option value="">Somewhere else</option>${COUNTRIES.map(c=>`<option value="${c[0]}"${c[0]===v?' selected':''}>${esc(c[1])}</option>`).join('')}</select></label>`;
+const dreamSelect=v=>`<label>What are you saving for?<select name="dream">${Object.entries(DREAMS).map(([k,n])=>`<option value="${k}"${k===v?' selected':''}>${ICONS[k]} ${n}</option>`).join('')}</select></label>`;
+const suggestBox=dream=>`<div class="suggest">${suggestHTML(dream,S.country,S.cur)}</div>`;
+const goalFields=first=>`${dreamSelect(S.dream)}${suggestBox(S.dream)}<label>Savings goal<input name="goal" inputmode="numeric" required value="${first?'':num(S.goal)}" placeholder="How much do you need?"></label>${first?'':`<label>Reach it by<input name="by" type="date" required min="${today()}" value="${S.by<today()?fresh().by:S.by}"></label>`}`;
 
 const views={
   setup:()=>`<main><div class="pet large">${mascot('some')}</div><div style="text-align:center"><div class="mid">What are you saving for?</div><p class="mute">You can change this any time.</p></div>
-    <form id="setup">${goalFields(true)}${curSelect(S.cur)}<label>Your name (optional)<input name="name" maxlength="30" autocomplete="off"></label>${primary('Next','')}</form></main>`,
+    <form id="setup">${countrySelect(S.country)}${curSelect(S.cur)}${goalFields(true)}<label>Your name (optional)<input name="name" maxlength="30" autocomplete="off"></label>${primary('Next','')}</form></main>`,
 
   savings:()=>{const t=total(),r=t/S.goal;let i=0;RANKS.forEach((x,k)=>{if(r>=x[0])i=k});const next=RANKS[i+1];
     return`${head('My Savings')}<main><div id="bubble" class="bubble" role="status"></div><button class="pet large touch" data-oink aria-label="Poke the monkey">${mascot(level())}</button>${palButtons()}<div class="card" style="padding:18px 10px"><div class="big">${money(t)}</div><div class="rank">${RANKS[i][1]}</div>
@@ -62,7 +65,7 @@ const views={
 
   add:()=>`${head(A.out?'Take Money Out':A.id?'Edit Entry':'Stack It')}<main>
     ${!A.id&&allGoals().length>1?`<label>${A.out?'Take from':'Save to'}<select id="goalpick">${allGoals().map((g,i)=>`<option value="${i}"${i===S.at?' selected':''}>${ICONS[g.dream]} ${esc(goalName(g))}</option>`).join('')}</select></label>`:''}
-    <div class="chips">${[500,1000,5000,10000].map(n=>`<button data-chip="${n}">+${num(n)}</button>`).join('')}</div>
+    <div class="chips">${chips().map(n=>`<button data-chip="${n}">+${num(n)}</button>`).join('')}</div>
     <div class="amount" id="amt" aria-live="polite"></div>
     <div class="pad">${['1','2','3','4','5','6','7','8','9','000','0','⌫'].map(k=>`<button data-key="${k}"${k==='⌫'?' aria-label="Delete digit"':''}>${k}</button>`).join('')}</div>
     <div class="row2"><label>Note<input id="note" maxlength="40" placeholder="${A.out?'Car repair':'Salary, side gig…'}" value="${esc(A.note)}"></label><label>Date<input id="date" type="date" max="${today()}" value="${A.date}"></label></div>
@@ -80,7 +83,7 @@ const views={
     <div class="months">${[...'JFMAMJJASOND'].map((c,i)=>i===m?`<b>${c}</b>`:`<span>${c}</span>`).join('')}</div><div class="mute">- - - Plan average ${money(p.avg)} a month · ${y}</div></div></main>
     ${foot(primary('Time To My Goal',`data-go="${S.budget?'result':'budget'}"`),plain('Edit Goal','data-go="settings"'))}`},
 
-  settings:()=>`${head('Settings')}<main><form id="settings"><label>Goal name<input name="label" maxlength="24" autocomplete="off" placeholder="${DREAMS[S.dream]}" value="${esc(S.label)}"></label>${goalFields()}${curSelect(S.cur)}<label>Your name<input name="name" maxlength="30" autocomplete="off" value="${esc(S.name)}"></label><label class="check"><input type="checkbox" name="sound"${S.sound?' checked':''}> Sound effects</label>${primary('Save','')}</form>
+  settings:()=>`${head('Settings')}<main><form id="settings"><label>Goal name<input name="label" maxlength="24" autocomplete="off" placeholder="${DREAMS[S.dream]}" value="${esc(S.label)}"></label>${countrySelect(S.country)}${curSelect(S.cur)}${goalFields()}<label>Your name<input name="name" maxlength="30" autocomplete="off" value="${esc(S.name)}"></label><label class="check"><input type="checkbox" name="sound"${S.sound?' checked':''}> Sound effects</label>${primary('Save','')}</form>
     <p class="mute">Your savings are stored only on this phone. Save a backup now and then, so you don't lose them if you change phones or clear browser data.</p>
     ${plain('Show me around again','data-tour')}${plain('Save Backup','data-export')}${plain('Restore Backup','data-import')}<input id="file" type="file" accept=".json,application/json" hidden>${allGoals().length>1?plain('Delete This Goal','data-delgoal'):''}${plain('Erase Everything','data-erase')}</main>`
 };
@@ -98,6 +101,11 @@ function render(still){
   if(view!=='home')endTour();
   else if(!still&&!S.toured)setTimeout(startTour,1100);
 }
+/* Quick-add buttons sized to the currency: about 10, 20, 100 and 200 US dollars. */
+function chips(){
+  const x=(CURRENCIES[codeOf(S.cur)]?.[1]||50)*10,p=10**Math.floor(Math.log10(x)),base=(x/p>=5?5:x/p>=2?2:1)*p;
+  return[1,2,10,20].map(k=>k*base);
+}
 function paintAmount(){$('#amt').textContent=S.cur+num(A.amt)}
 // History lets the phone's back gesture work.
 function go(v,entry){
@@ -114,7 +122,7 @@ function ask(msg,yes,fn){
   s.onclick=e=>{if(e.target.closest('[data-yes]')){closeSheet();fn()}else if(e.target===s||e.target.closest('[data-no]'))closeSheet()};
 }
 function closeSheet(){$('#sheet').hidden=true}
-function setAmount(n){if(n<=999999999){A.amt=n;paintAmount()}}
+function setAmount(n){if(n<=999999999999){A.amt=n;paintAmount()}}
 
 function confirmEntry(){
   A.note=$('#note').value.trim();A.date=$('#date').value||today();
@@ -136,6 +144,9 @@ function confirmEntry(){
 document.addEventListener('click',e=>{
   const b=e.target.closest('#app button');if(!b)return;
   const d=b.dataset;
+  if(d.suggest){const f=b.closest('form'),i=f?.querySelector('[name=goal]');
+    if(i){i.value=num(+d.suggest);b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));sound([660])}
+    else{S.base=0;S.goal=+d.suggest;if(save()){go('home');toast('Goal set')}}return}
   if(d.tab)tab(d.tab);
   else if(d.go)go(d.go);
   else if('back' in d)back();
@@ -165,6 +176,14 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',async e=>{
   if(e.target.id==='goalpick'){A.note=$('#note').value;A.date=$('#date').value||today();switchGoal(+e.target.value);save();return render(true)}
+  const form=e.target.closest?.('#setup,#settings,#newgoal');
+  if(form&&['country','cur','dream'].includes(e.target.name)){
+    const f=form.elements;
+    // Choosing a country picks its currency; it can still be changed after.
+    if(e.target.name==='country'&&f.cur&&country(e.target.value))f.cur.value=CURRENCIES[country(e.target.value)[2]][0];
+    form.querySelector('.suggest').innerHTML=suggestHTML(f.dream.value,f.country?f.country.value:S.country,f.cur?f.cur.value:S.cur);
+    return;
+  }
   if(e.target.id!=='file'||!e.target.files[0])return;
   try{const d=clean(JSON.parse(await e.target.files[0].text()));ask('Replace what is on this phone with the backup?','Restore',()=>{S=d;save();back();toast('Backup restored')})}
   catch{toast('That file is not a Stacked backup')}
@@ -180,7 +199,7 @@ document.addEventListener('submit',e=>{
   if(!first)S.sound=f.has('sound');
   if(goal!==S.goal)S.base=0;
   if(f.has('label'))S.label=String(f.get('label')).trim();
-  Object.assign(S,{setup:true,dream:f.get('dream'),goal,by:f.get('by')||S.by,cur:f.get('cur'),name:String(f.get('name')).trim()});
+  Object.assign(S,{setup:true,dream:f.get('dream'),goal,by:f.get('by')||S.by,cur:f.get('cur'),country:f.get('country'),name:String(f.get('name')).trim()});
   if(!save())return;
   if(first){view='home';render();go('budget')}else{back();toast('Saved')}
 });

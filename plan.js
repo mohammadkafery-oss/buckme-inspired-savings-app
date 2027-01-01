@@ -18,6 +18,7 @@ const planViews={
     return`${head('My Timeline')}<main><div class="card" style="padding:18px"><div class="big">${money(spare)}</div><p class="mute">left each month after your expenses</p></div>
     ${cards?`<p><b>${money(togo)} to go. Pick your pace:</b></p>${cards}<p class="mute">This assumes the same income and expenses each month, with no interest or price rises.</p>`
       :`<div class="card" style="padding:18px"><p>${!togo?'You already have enough for this goal. 🎉':spare<=0?'Your expenses are as high as your income or higher, so there is no timeline yet. Try lowering a cost, or update your income.':'At this amount it would take over 100 years. Try a smaller first goal.'}</p></div>`}
+    ${S.dream==='save'?`<div class="card" style="padding:14px">${suggestHTML('save',S.country,S.cur)}</div>`:''}
     ${plain('Change my answers','data-go="budget"')}${plain('Go to my monkey','data-go="home"')}</main>`}
 };
 function cleanBudget(b){
