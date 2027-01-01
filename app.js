@@ -55,7 +55,7 @@ const views={
 
   home:()=>{const t=total(),p=plan();return`<header><span>${logo}</span><span></span><button class="avatar" data-go="settings" aria-label="Settings">${esc((S.name.trim()[0]||'⚙').toUpperCase())}</button></header>
     <main><div class="hero">${logo.replace('width="34" height="34"','')}<small>stacked</small><div class="big" data-count="${thisMonth()}">${money(thisMonth())}</div><button class="pill" data-go="tx">☰ Saved This Month</button></div>
-    <nav class="tiles"><button data-go="dream"><span>${{house:'🏠',car:'🚗',trip:'🏝️',wedding:'💍',business:'🏪',other:'🚀'}[S.dream]}</span>Build<small>${own()?`${items().length} items`:`${stagesBuilt()}/${items().length} covered`}</small></button><button data-go="shop"><span>🛍️</span>Shop<small>🪙 ${num(coins())}</small></button><button data-go="trophies"><span>🏆</span>Trophies<small>${streak()?`🔥 ${streak()} mo streak`:`${unlocked().length}/${ACH.length}`}</small></button></nav>
+    
     <div class="card"><div id="bubble" class="bubble" role="status"></div><button class="pet touch" data-oink aria-label="Poke the monkey">${scene()}</button>${palButtons()}<div class="mid" data-count="${t}">${money(t)}</div><div class="bar"><i style="width:${Math.min(100,Math.max(0,t/S.goal*100))}%"></i></div><div class="mute">Goal ${short(S.goal)}</div><button class="pill" data-go="savings">🐵 My Savings</button></div>
     <div class="card"><div class="plan"><svg viewBox="0 0 48 48" fill="none" stroke="#c39bfa" stroke-width="3" stroke-linecap="round"><rect x="5" y="9" width="38" height="34" rx="6"/><path d="M5 19h38M15 4v9M33 4v9M24 26v9"/></svg>
       <div><div class="mid" style="margin:0">${money(p.need)}</div><div class="mute">${p.late?'left, and your goal date has passed':p.left?'a month to hit your goal':'left to save. Goal reached!'}</div></div></div><button class="pill" data-go="plan">↗ Monthly Plan</button></div></main>
@@ -92,13 +92,14 @@ const views={
 };
 
 let view='home',A={};
-Object.assign(views,gameViews,planViews);
+Object.assign(views,gameViews,planViews,navViews);
 function render(still){
   if(!S.setup||!views[view])view=S.setup?'home':'setup';
   $('#app').innerHTML=views[view]();
   $('#app').classList.remove('enter');
   if(!still){void $('#app').offsetWidth;$('#app').classList.add('enter');document.querySelectorAll('[data-count]').forEach(countUp)}
   if(view==='add')paintAmount();
+  frame();
   if(!still&&view==='home')setTimeout(()=>{if(view==='home')say(facts()[0])},700);
 }
 function paintAmount(){$('#amt').textContent=S.cur+num(A.amt)}
@@ -139,7 +140,8 @@ function confirmEntry(){
 document.addEventListener('click',e=>{
   const b=e.target.closest('#app button');if(!b)return;
   const d=b.dataset;
-  if(d.go)go(d.go);
+  if(d.tab)tab(d.tab);
+  else if(d.go)go(d.go);
   else if('back' in d)back();
   else if(d.buy)buy(d.buy);
   else if(d.price)editPrice(d.price);
