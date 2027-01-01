@@ -57,7 +57,7 @@ function mascot(level){
 const monkey=(x,y,mood,k=.3,turn=0)=>`<g transform="translate(${x} ${y}) rotate(${turn}) scale(${k})"><g class="pal"><path d="M160 210q70 0 55-60" stroke="#8a5a36" stroke-width="16" fill="none" stroke-linecap="round"/>
   <g transform="translate(-121 -250)"><ellipse cx="121" cy="205" rx="46" ry="50" fill="#8a5a36"/><ellipse cx="121" cy="212" rx="28" ry="34" fill="#f2cfa6"/><path d="M85 245h30M127 245h30" stroke="#8a5a36" stroke-width="18" stroke-linecap="round"/>${monkeyHead(mood)}<path class="arm" d="M160 200q35 12 40 38" stroke="#8a5a36" stroke-width="18" fill="none" stroke-linecap="round"/><text class="snack" x="140" y="205" font-size="60">🍌</text></g></g></g>`;
 const tree=`<path d="M38 178q-6-60 2-112" stroke="#6b4226" stroke-width="14" fill="none"/><path d="M40 112q28 6 66 0" stroke="#6b4226" stroke-width="9" fill="none" stroke-linecap="round"/><g fill="#3e8a45"><circle cx="30" cy="55" r="30"/><circle cx="62" cy="45" r="26"/><circle cx="48" cy="30" r="24"/></g>`;
-const ground=`<rect x="0" y="176" width="240" height="24" fill="#33283f"/>`;
+const ground=`<rect x="0" y="176" width="240" height="24" fill="#234340"/>`;
 
 /* grow(part, x, y, w, h): a block that fills from the bottom as it is paid for. */
 const grow=(p,x,y,w,h,fill)=>`<rect x="${x}" y="${y+h*(1-p)}" width="${w}" height="${h*p}" fill="${fill}"/>`;
@@ -96,18 +96,18 @@ function carScene(f){
   ${done?monkey(150,122,'max',.24):total()>0?monkey(52,176,'some',.25):monkey(75,107,'sleep',.24)+'<g class="fly" fill="#fff" font-size="13" font-weight="700"><text x="96" y="70">z</text><text x="108" y="56">Z</text></g>'}`;
 }
 function scene(){
-  const svg=inner=>`<svg class="scene" viewBox="0 0 240 200" role="img" aria-label="${DREAMS[S.dream]}: ${Math.round(Math.max(0,total())/S.goal*100)}% saved">${inner}</svg>`;
+  const svg=inner=>`<svg class="scene" viewBox="0 0 240 200" role="img" aria-label="${DREAMS[S.dream]}: ${Math.round(Math.max(0,total())/S.goal*100)}% saved">${inner}${sceneBox()}</svg>`;
   if(S.dream==='house')return svg(houseScene(funded()));
   if(S.dream==='car')return svg(carScene(funded()));
   const r=total()/S.goal;
-  return svg(ART[S.dream].map((a,i)=>r>=AT[i]?a:`<g class="ghost">${a}</g>`).join('')+(total()>0?monkey(28,194,r>=1?'max':'some',.24):monkey(28,194,'sleep',.24)));
+  return svg(ART[S.dream].map((a,i)=>r>=AT[i]?a:`<g class="ghost">${a}</g>`).join('')+(total()>0?monkey(72,196,r>=1?'max':'some',.24):monkey(72,196,'sleep',.24)));
 }
 const stagesBuilt=()=>own()?AT.filter(a=>total()/S.goal>=a).length:ownedNames().length;
 
 function buildView(){
   const f=funded(),next=f.find(x=>x.part<1),got=f.filter(x=>x.part>=1).length,sum=f.reduce((s,x)=>s+x.cost,0),src=SOURCES[S.dream];
   const row=x=>`<button class="tx item-row" data-price="${x.id}"><span class="emo">${x.part>=1?'✅':x.icon}</span><span class="t"><b>${esc(x.name)}</b><span class="mute">${money(x.paid)} of ${money(x.cost)}${x.pct?` · ${x.mine?'your price':+x.pct.toFixed(1)+'%'}`:''}</span><span class="meter"><i style="width:${x.part*100}%"></i></span></span></button>`;
-  return`${head('What I Have Built')}<main><div class="card">${scene()}<p style="padding:8px"><b>${!f.length?'Add the real prices of what you need below.':total()<=0?'Your monkey is asleep in a tree. Stack something to start.':next?`Next: ${next.icon} ${esc(next.name)}, ${money(next.cost-next.paid)} to go`:'Everything on your list is covered! 🎉'}</b></p>${f.length?`<p class="mute">Your ${money(Math.max(0,total()))} covers ${got} of ${f.length} fully.</p>`:''}</div>
+  return`${head('Shopping List')}<main><div class="card">${scene()}<p style="padding:8px"><b>${!f.length?'Add the real prices of what you need below.':total()<=0?'Your monkey is asleep in a tree. Stack something to start.':next?`Next: ${next.icon} ${esc(next.name)}, ${money(next.cost-next.paid)} to go`:'Everything on your list is covered! 🎉'}</b></p>${f.length?`<p class="mute">Your ${money(Math.max(0,total()))} covers ${got} of ${f.length} fully.</p>`:''}</div>
   ${f.length?`<div class="list">${f.map(row).join('')}</div><p class="mute">Savings pay for items from the top down. Tap one to ${own()?'change or remove it':'enter a real price'}.</p>`:''}
   ${sum&&Math.abs(sum-S.goal)>f.length?`<div class="card" style="padding:14px"><p>Your list adds up to <b>${money(sum)}</b>, your goal is <b>${money(S.goal)}</b>.</p>${plain(`Make ${money(sum)} my goal`,'data-usesum')}</div>`:''}
   ${own()&&ideas().length?`<p class="mute">Ideas to add with your own price:</p><div class="ideas">${ideas().map(n=>`<button data-idea="${esc(n)}">+ ${esc(n)}</button>`).join('')}</div>`:''}

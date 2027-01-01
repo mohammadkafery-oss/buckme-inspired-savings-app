@@ -13,7 +13,7 @@ const ART={
   trip:['<rect x="0" y="162" width="240" height="38" fill="#3a86b8"/><ellipse cx="120" cy="170" rx="95" ry="22" fill="#e9c77b"/>',
     '<path d="M66 166q-4-45 10-78" stroke="#8a5a32" stroke-width="10" fill="none"/><g fill="#3e9a4a"><path d="M76 88q-35-20-52 8 28-10 52-8"/><path d="M76 88q30-28 55-5-30-5-55 5"/><path d="M76 88q-5-35 26-42-18 18-26 42"/></g>',
     '<circle cx="196" cy="42" r="24" fill="#ffd25a"/>',
-    '<rect x="135" y="126" width="48" height="40" rx="6" fill="#a35bd0"/><path d="M149 126v-10h20v10" stroke="#e5c4f5" stroke-width="5" fill="none"/><path d="M135 143h48" stroke="#e5c4f5" stroke-width="4"/>',
+    '<rect x="135" y="126" width="48" height="40" rx="6" fill="#a35bd0"/><path d="M149 126v-10h20v10" stroke="#d7f5ea" stroke-width="5" fill="none"/><path d="M135 143h48" stroke="#d7f5ea" stroke-width="4"/>',
     '<g class="fly"><path d="M90 40h50l14 8-14 8H90l-14-20h10zM112 42l-10-24h10l22 24zM112 54l-10 24h10l22-24z" fill="#f4eefb"/></g>',
     '<path d="M196 132h30l-15 17z" fill="#ff7aa8"/><path d="M211 149v17M201 167h20M214 140l10-20" stroke="#f4eefb" stroke-width="3"/>'],
   wedding:['<path d="M80 200l22-40h36l22 40z" fill="#b8456b"/><rect x="20" y="156" width="200" height="8" rx="4" fill="#6f5a86"/>',
@@ -115,21 +115,6 @@ function countUp(el){
   const to=Number(el.dataset.count);if(calm()||!to)return;
   const t0=performance.now();
   (function step(t){const k=Math.min(1,(t-t0)/700);el.textContent=money(to*(1-(1-k)**3));if(k<1&&el.isConnected)requestAnimationFrame(step)})(t0);
-}
-const snapshot=()=>({bricks:bricks(),owned:own()?[]:ownedNames(),ach:unlocked(),coins:coinsEarned()});
-function celebrate(before,amount){
-  const now=snapshot(),lines=[];
-  if(now.bricks>before.bricks)lines.push(`🧱 ${num(now.bricks-before.bricks)} new brick${now.bricks-before.bricks>1?'s':''} on your wall`);
-  const fresh=now.owned.filter(n=>!before.owned.includes(n));
-  fresh.slice(0,4).forEach(n=>lines.push(`🔓 Covered: ${esc(n)}`));
-  if(fresh.length>4)lines.push(`🔓 and ${fresh.length-4} more`);
-  const next=funded().find(x=>x.part<1);if(next&&next.part>0)lines.push(`🔨 ${esc(next.name)}: ${Math.floor(next.part*100)}%`);
-  now.ach.filter(a=>!before.ach.includes(a)).forEach(a=>lines.push(`${a[0]} Achievement: ${a[1]}`));
-  if(now.coins>before.coins)lines.push(`🪙 +${num(now.coins-before.coins)} coins`);
-  rain(['🪙','✨']);sound([523,659,784,1047]);
-  const s=$('#sheet');
-  s.innerHTML=`<div class="win" role="dialog" aria-label="Saved"><div class="card">${scene()}</div><div class="big">+${money(amount)}</div>${lines.map((l,i)=>`<p style="animation-delay:${.2+i*.15}s">${l}</p>`).join('')}${primary('Nice!','data-no')}</div>`;
-  s.hidden=false;s.onclick=e=>{if(e.target===s||e.target.closest('[data-no]'))closeSheet()};
 }
 function buy(id){
   const [,ic,name,price,type]=SHOP.find(x=>x[0]===id);
