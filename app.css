@@ -75,11 +75,7 @@ form{display:flex;flex-direction:column;gap:12px}
 .tiles span{font-size:28px}.tiles small{color:var(--mute);font-weight:400;font-size:12px}
 button:active{transform:scale(.96)}
 button.pet{display:block;width:100%}
-.pet svg circle[r="14"],.pet svg circle[r="7"],.pet svg circle[r="2"]{transform-box:fill-box;transform-origin:center;animation:blink 4s infinite}
 @keyframes float{50%{transform:translateY(-6px)}}
-@keyframes blink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
-.wiggle svg{animation:wiggle .5s}
-@keyframes wiggle{20%{transform:rotate(-9deg) scale(1.06)}50%{transform:rotate(8deg)}80%{transform:rotate(-4deg)}}
 .scene{width:100%;max-height:260px;display:block}
 .ghost{opacity:.13;filter:grayscale(1)}
 .built{animation:drop .6s cubic-bezier(.3,1.5,.5,1) backwards}
@@ -120,3 +116,30 @@ a{color:var(--accent)}
 .pace .t{display:flex;flex-direction:column;gap:3px}
 .ideas{display:flex;flex-wrap:wrap;gap:8px}
 .ideas button{border:1px solid var(--accent);color:var(--accent);border-radius:30px;padding:7px 12px}
+/* interactive monkey */
+.touch{touch-action:pan-y;user-select:none}
+.eye{transform-box:fill-box;transform-origin:center;animation:blink 4s infinite}
+@keyframes blink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
+.pupils{transition:transform .12s}
+.pal{transform-box:fill-box;transform-origin:50% 100%}
+.pal.jump{animation:jump .6s}.pal.flip{animation:flip .7s}.pal.shake{animation:wiggle .6s}.pal.dizzy{animation:dizzy 1.4s}.pal.eat{animation:munch .3s 4}.pal.five{animation:jump .5s}
+@keyframes jump{30%{transform:translateY(-22%) scale(.97,1.05)}70%{transform:scale(1.06,.92)}}
+@keyframes flip{0%,100%{transform-origin:center}50%{transform:translateY(-25%) rotate(180deg);transform-origin:center}100%{transform:rotate(360deg)}}
+@keyframes dizzy{25%{transform:rotate(-18deg)}50%{transform:rotate(18deg)}75%{transform:rotate(-12deg)}}
+@keyframes munch{50%{transform:scale(1.05,.93)}}
+.snack,.hand{opacity:0;pointer-events:none}
+.pal.eat .snack{animation:show 1.3s}
+.pal.five .hand{animation:show 1s}
+.arm{transform-box:fill-box;transform-origin:0 0}
+.pal.five .arm{animation:raise 1s}
+@keyframes show{10%,80%{opacity:1}}
+@keyframes raise{20%,75%{transform:rotate(-120deg)}}
+.bubble{min-height:44px;display:flex;align-items:center;justify-content:center;padding:8px 14px;border-radius:16px;background:#f3eafd;color:#2a1540;font-weight:700;font-size:14px;visibility:hidden;margin-bottom:6px}
+.bubble.show{visibility:visible;animation:in .2s}
+.pal-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.pal-actions button{border:1px solid #6d5a88;border-radius:14px;padding:8px 2px;font-weight:700;font-size:13px}
+.pal-actions small{display:block;font-weight:400;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){.snack,.hand{animation:none!important}}
+.card{position:relative}
+.card>.bubble{position:absolute;left:18px;right:18px;top:18px;z-index:1;pointer-events:none;box-shadow:0 4px 14px #0006}
+.card .touch .scene{max-height:200px}

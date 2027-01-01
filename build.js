@@ -38,7 +38,7 @@ const ownedNames=()=>funded().filter(x=>x.part>=1).map(x=>x.name);
 
 /* ---------- monkey ---------- */
 function monkeyHead(level){
-  const eye=x=>`<circle cx="${x}" cy="102" r="12" fill="#fff"/><circle cx="${x+1}" cy="105" r="6" fill="#2a1608"/><circle cx="${x+3}" cy="102" r="2" fill="#fff"/>`;
+  const eye=x=>`<g class="eye"><circle cx="${x}" cy="102" r="12" fill="#fff"/><g class="pupils"><circle cx="${x+1}" cy="105" r="6" fill="#2a1608"/><circle cx="${x+3}" cy="102" r="2" fill="#fff"/></g></g>`;
   const s='fill="none" stroke="#4a2a14" stroke-width="5" stroke-linecap="round"';
   const face=level==='sleep'?`<path d="M88 102q10 9 20 0M134 102q10 9 20 0" ${s}/><path d="M110 150q11 7 22 0" ${s}/>`
     :level==='max'?`<path d="M74 90h94l-6 20q-18 12-34-4h-14q-16 16-34 4z" fill="#1b0f2a"/><path d="M100 142q21 32 42 0z" fill="#4a2a14"/>`
@@ -51,11 +51,11 @@ function monkeyHead(level){
 }
 function mascot(level){
   const coin=(x,y,n)=>Array.from({length:n},(_,i)=>`<g transform="translate(${x} ${y-i*9})"><ellipse cy="5" rx="21" ry="8" fill="#c77d1b"/><ellipse rx="21" ry="8" fill="#f4b53a"/></g>`).join('');
-  return`<svg viewBox="0 0 240 210" role="img" aria-label="Monkey"><ellipse cx="120" cy="190" rx="80" ry="9" fill="#0005"/>${monkeyHead(level)}${level==='zero'?coin(200,183,1):coin(34,183,level==='max'?4:level==='high'?2:1)+coin(208,183,level==='max'?5:3)}</svg>`;
+  return`<svg viewBox="0 0 240 210" role="img" aria-label="Monkey"><ellipse cx="120" cy="190" rx="80" ry="9" fill="#0005"/><g class="pal">${monkeyHead(level)}<g class="hand"><circle cx="204" cy="66" r="22" fill="#e9bf95" stroke="#8a5a36" stroke-width="6"/><path d="M196 56v-16M206 54v-18M216 58v-14" stroke="#e9bf95" stroke-width="7" stroke-linecap="round"/></g><text class="snack" x="150" y="170" font-size="40">🍌</text></g>${level==='zero'?coin(200,183,1):coin(34,183,level==='max'?4:level==='high'?2:1)+coin(208,183,level==='max'?5:3)}</svg>`;
 }
 /* Small monkey with a body: x,y is where it sits. */
-const monkey=(x,y,mood,k=.3,turn=0)=>`<g transform="translate(${x} ${y}) rotate(${turn}) scale(${k})"><path d="M160 210q70 0 55-60" stroke="#8a5a36" stroke-width="16" fill="none" stroke-linecap="round"/>
-  <g transform="translate(-121 -250)"><ellipse cx="121" cy="205" rx="46" ry="50" fill="#8a5a36"/><ellipse cx="121" cy="212" rx="28" ry="34" fill="#f2cfa6"/><path d="M85 245h30M127 245h30" stroke="#8a5a36" stroke-width="18" stroke-linecap="round"/>${monkeyHead(mood)}</g></g>`;
+const monkey=(x,y,mood,k=.3,turn=0)=>`<g transform="translate(${x} ${y}) rotate(${turn}) scale(${k})"><g class="pal"><path d="M160 210q70 0 55-60" stroke="#8a5a36" stroke-width="16" fill="none" stroke-linecap="round"/>
+  <g transform="translate(-121 -250)"><ellipse cx="121" cy="205" rx="46" ry="50" fill="#8a5a36"/><ellipse cx="121" cy="212" rx="28" ry="34" fill="#f2cfa6"/><path d="M85 245h30M127 245h30" stroke="#8a5a36" stroke-width="18" stroke-linecap="round"/>${monkeyHead(mood)}<path class="arm" d="M160 200q35 12 40 38" stroke="#8a5a36" stroke-width="18" fill="none" stroke-linecap="round"/><text class="snack" x="140" y="205" font-size="60">🍌</text></g></g></g>`;
 const tree=`<path d="M38 178q-6-60 2-112" stroke="#6b4226" stroke-width="14" fill="none"/><path d="M40 112q28 6 66 0" stroke="#6b4226" stroke-width="9" fill="none" stroke-linecap="round"/><g fill="#3e8a45"><circle cx="30" cy="55" r="30"/><circle cx="62" cy="45" r="26"/><circle cx="48" cy="30" r="24"/></g>`;
 const ground=`<rect x="0" y="176" width="240" height="24" fill="#33283f"/>`;
 
@@ -144,5 +144,5 @@ const addUnit=()=>form('Unit price',nameField('')+priceField(''),s=>{const v=rea
 function cleanBuild(d){
   const list=a=>(Array.isArray(a)?a:[]).filter(x=>x&&x.n&&x.p>0).slice(0,50).map(x=>({n:String(x.n).slice(0,40),p:+x.p}));
   const prices={};for(const k in COSTS){prices[k]={};for(const[id]of COSTS[k]){const v=d.prices?.[k]?.[id];if(v>0)prices[k][id]=Math.round(v)}}
-  return{budget:cleanBudget(d.budget),base:d.base>0?Math.round(d.base):0,prices,custom:{trip:list(d.custom?.trip),wedding:list(d.custom?.wedding),business:list(d.custom?.business),other:list(d.custom?.other)},units:list(d.units)};
+  return{budget:cleanBudget(d.budget),base:d.base>0?Math.round(d.base):0,prices,custom:{trip:list(d.custom?.trip),wedding:list(d.custom?.wedding),business:list(d.custom?.business),other:list(d.custom?.other)},units:list(d.units),fed:d.fed>0?Math.floor(d.fed):0};
 }

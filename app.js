@@ -8,7 +8,7 @@ const today=()=>iso(new Date());
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const validDate=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&!isNaN(day(s));
 
-function fresh(){const n=new Date();return{setup:false,name:'',cur:'E£',goal:500000,by:iso(new Date(n.getFullYear()+1,n.getMonth(),n.getDate())),start:today(),tx:[],dream:'house',bought:{},spent:0,worn:'',sound:true,base:0,prices:{},custom:{},units:[],budget:null}}
+function fresh(){const n=new Date();return{setup:false,name:'',cur:'E£',goal:500000,by:iso(new Date(n.getFullYear()+1,n.getMonth(),n.getDate())),start:today(),tx:[],dream:'house',bought:{},spent:0,worn:'',sound:true,base:0,prices:{},custom:{},units:[],budget:null,fed:0}}
 function clean(d){
   if(!d||!Array.isArray(d.tx)||!(d.goal>0))throw Error('bad');
   const f=fresh();
@@ -56,13 +56,13 @@ const views={
   home:()=>{const t=total(),p=plan();return`<header><span>${logo}</span><span></span><button class="avatar" data-go="settings" aria-label="Settings">${esc((S.name.trim()[0]||'⚙').toUpperCase())}</button></header>
     <main><div class="hero">${logo.replace('width="34" height="34"','')}<small>stacked</small><div class="big" data-count="${thisMonth()}">${money(thisMonth())}</div><button class="pill" data-go="tx">☰ Saved This Month</button></div>
     <nav class="tiles"><button data-go="dream"><span>${{house:'🏠',car:'🚗',trip:'🏝️',wedding:'💍',business:'🏪',other:'🚀'}[S.dream]}</span>Build<small>${own()?`${items().length} items`:`${stagesBuilt()}/${items().length} covered`}</small></button><button data-go="shop"><span>🛍️</span>Shop<small>🪙 ${num(coins())}</small></button><button data-go="trophies"><span>🏆</span>Trophies<small>${streak()?`🔥 ${streak()} mo streak`:`${unlocked().length}/${ACH.length}`}</small></button></nav>
-    <div class="card"><button class="pet" data-oink aria-label="Poke the monkey">${scene()}</button><div class="mid" data-count="${t}">${money(t)}</div><div class="bar"><i style="width:${Math.min(100,Math.max(0,t/S.goal*100))}%"></i></div><div class="mute">Goal ${short(S.goal)}</div><button class="pill" data-go="savings">🐵 My Savings</button></div>
+    <div class="card"><div id="bubble" class="bubble" role="status"></div><button class="pet touch" data-oink aria-label="Poke the monkey">${scene()}</button>${palButtons()}<div class="mid" data-count="${t}">${money(t)}</div><div class="bar"><i style="width:${Math.min(100,Math.max(0,t/S.goal*100))}%"></i></div><div class="mute">Goal ${short(S.goal)}</div><button class="pill" data-go="savings">🐵 My Savings</button></div>
     <div class="card"><div class="plan"><svg viewBox="0 0 48 48" fill="none" stroke="#c39bfa" stroke-width="3" stroke-linecap="round"><rect x="5" y="9" width="38" height="34" rx="6"/><path d="M5 19h38M15 4v9M33 4v9M24 26v9"/></svg>
       <div><div class="mid" style="margin:0">${money(p.need)}</div><div class="mute">${p.late?'left, and your goal date has passed':p.left?'a month to hit your goal':'left to save. Goal reached!'}</div></div></div><button class="pill" data-go="plan">↗ Monthly Plan</button></div></main>
     ${foot(primary('Stack It','data-go="add"'))}`},
 
   savings:()=>{const t=total(),r=t/S.goal;let i=0;RANKS.forEach((x,k)=>{if(r>=x[0])i=k});const next=RANKS[i+1];
-    return`${head('My Savings')}<main><div class="pet large">${mascot(level())}</div><div class="card" style="padding:18px 10px"><div class="big">${money(t)}</div><div class="rank">${RANKS[i][1]}</div>
+    return`${head('My Savings')}<main><div id="bubble" class="bubble" role="status"></div><button class="pet large touch" data-oink aria-label="Poke the monkey">${mascot(level())}</button>${palButtons()}<div class="card" style="padding:18px 10px"><div class="big">${money(t)}</div><div class="rank">${RANKS[i][1]}</div>
     <div class="dots">${RANKS.slice(1).map((x,k)=>`<span class="dot${k<i?' on':''}" title="${x[1]}: ${money(x[0]*S.goal)}">${k<i?'✓':'🔒'}</span>`).join('')}</div>
     <div class="mute">${next?`${money(Math.ceil(next[0]*S.goal)-t)} to ${next[1]}`:'Savings goal reached!'}</div></div></main>
     ${foot(primary('Stack It','data-go="add"'),plain('View Transactions','data-go="tx"'))}`},
@@ -99,6 +99,7 @@ function render(still){
   $('#app').classList.remove('enter');
   if(!still){void $('#app').offsetWidth;$('#app').classList.add('enter');document.querySelectorAll('[data-count]').forEach(countUp)}
   if(view==='add')paintAmount();
+  if(!still&&view==='home')setTimeout(()=>{if(view==='home')say(facts()[0])},700);
 }
 function paintAmount(){$('#amt').textContent=S.cur+num(A.amt)}
 // History lets the phone's back gesture work.
@@ -148,7 +149,8 @@ document.addEventListener('click',e=>{
   else if('addunit' in d)addUnit();
   else if(d.unit)ask('Remove this unit price?','Remove',()=>{S.units.splice(+d.unit,1);save();render(true)});
   else if('usesum' in d){const sum=Math.round(items().reduce((s,x)=>s+x.cost,0));S.base||=S.goal;S.goal=sum;save();render(true);toast('Goal updated')}
-  else if('oink' in d){b.classList.remove('wiggle');void b.offsetWidth;b.classList.add('wiggle');rain(['🪙'],3);sound([300,240])}
+  else if('oink' in d)poke();
+  else if(d.pal)palDo(d.pal);
   else if(d.chip){setAmount(A.amt+ +d.chip);sound([880])}
   else if(d.key)setAmount(d.key==='⌫'?Math.floor(A.amt/10):Number(String(A.amt)+d.key));
   else if('confirm' in d)confirmEntry();
