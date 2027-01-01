@@ -68,14 +68,13 @@ form{display:flex;flex-direction:column;gap:12px}
 #toast.show{opacity:1}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 /* game */
-.enter main{animation:in .3s ease-out}
-@keyframes in{from{opacity:0;transform:translateY(14px)}}
+.enter main{animation:in .18s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .tiles button{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 4px;font-weight:700;display:flex;flex-direction:column;align-items:center}
 .tiles span{font-size:28px}.tiles small{color:var(--mute);font-weight:400;font-size:12px}
 button:active{transform:scale(.96)}
 button.pet{display:block;width:100%}
-.pet svg{animation:float 3s ease-in-out infinite}
 .pet svg circle[r="14"],.pet svg circle[r="7"],.pet svg circle[r="2"]{transform-box:fill-box;transform-origin:center;animation:blink 4s infinite}
 @keyframes float{50%{transform:translateY(-6px)}}
 @keyframes blink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
@@ -84,7 +83,7 @@ button.pet{display:block;width:100%}
 .scene{width:100%;max-height:260px;display:block}
 .ghost{opacity:.13;filter:grayscale(1)}
 .built{animation:drop .6s cubic-bezier(.3,1.5,.5,1) backwards}
-@keyframes drop{from{opacity:0;transform:translateY(-30px)}}
+@keyframes drop{from{opacity:0;transform:translateY(-10px)}}
 .fly,.flame{animation:float 1.6s ease-in-out infinite}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .item{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:4px}
@@ -104,7 +103,7 @@ button.pet{display:block;width:100%}
 .win{text-align:center;animation:pop .4s cubic-bezier(.3,1.5,.5,1)}
 .win>*{flex-shrink:0}
 .win p{font-weight:700;animation:in .35s backwards}
-@keyframes pop{from{transform:translateY(60%)}}
+@keyframes pop{from{opacity:0;transform:translateY(24px)}}
 .drop{position:fixed;top:-40px;z-index:6;pointer-events:none;animation:fall 1.8s ease-in forwards}
 @keyframes fall{to{transform:translateY(105vh) rotate(380deg)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
@@ -117,3 +116,7 @@ button.pet .scene{height:auto;animation:none}
 .hammer{transform-box:fill-box;transform-origin:bottom left;animation:hit .7s ease-in-out infinite}
 @keyframes hit{50%{transform:rotate(35deg)}}
 a{color:var(--accent)}
+.pace{flex-direction:row;text-align:left;gap:14px;padding:14px}
+.pace .t{display:flex;flex-direction:column;gap:3px}
+.ideas{display:flex;flex-wrap:wrap;gap:8px}
+.ideas button{border:1px solid var(--accent);color:var(--accent);border-radius:30px;padding:7px 12px}

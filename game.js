@@ -1,9 +1,15 @@
 'use strict';
 /* Game layer: dream builder, brick wall, medals, achievements, shop, effects.
    Coins are play money. Spending them never changes real savings. */
-const DREAMS={house:'A house',car:'A car',trip:'A trip',wedding:'A wedding',other:'Something else'};
+const DREAMS={house:'Buying a house',car:'Buying a car',wedding:'Getting married',business:'Building a business',trip:'A trip',other:'Something else'};
 const AT=[.02,.15,.35,.55,.75,1];
 const ART={
+  business:['<rect x="45" y="168" width="160" height="12" fill="#8d8597"/>',
+    '<rect x="55" y="80" width="140" height="90" fill="#e8c9a0"/>',
+    '<g fill="#9fd8f5"><rect x="68" y="108" width="60" height="44"/></g><rect x="145" y="108" width="36" height="62" fill="#6b4226"/>',
+    '<path d="M48 80h154l-10 22H58z" fill="#d6455d"/><path d="M78 80l-4 22M108 80l-2 22M142 80l2 22M172 80l4 22" stroke="#fff" stroke-width="7"/>',
+    '<rect x="78" y="46" width="94" height="28" rx="6" fill="#7a3cc0"/><text x="125" y="66" font-size="17" font-weight="800" text-anchor="middle" fill="#fff">OPEN</text>',
+    '<g fill="#f4b53a" stroke="#c77d1b" stroke-width="3"><circle cx="218" cy="160" r="12"/><circle cx="210" cy="136" r="9"/><circle cx="224" cy="114" r="7"/></g>'],
   trip:['<rect x="0" y="162" width="240" height="38" fill="#3a86b8"/><ellipse cx="120" cy="170" rx="95" ry="22" fill="#e9c77b"/>',
     '<path d="M66 166q-4-45 10-78" stroke="#8a5a32" stroke-width="10" fill="none"/><g fill="#3e9a4a"><path d="M76 88q-35-20-52 8 28-10 52-8"/><path d="M76 88q30-28 55-5-30-5-55 5"/><path d="M76 88q-5-35 26-42-18 18-26 42"/></g>',
     '<circle cx="196" cy="42" r="24" fill="#ffd25a"/>',
@@ -101,7 +107,7 @@ function sound(notes){
     notes.forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.08;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.2)});
   }catch{}
 }
-function rain(chars,n=28){
+function rain(chars,n=10){
   if(calm())return;
   for(let i=0;i<n;i++){const s=document.createElement('span');s.className='drop';s.textContent=chars[i%chars.length];s.style.left=Math.random()*94+'%';s.style.animationDelay=Math.random()*.5+'s';s.style.fontSize=18+Math.random()*18+'px';document.body.append(s);setTimeout(()=>s.remove(),2400)}
 }
@@ -120,7 +126,7 @@ function celebrate(before,amount){
   const next=funded().find(x=>x.part<1);if(next&&next.part>0)lines.push(`🔨 ${esc(next.name)}: ${Math.floor(next.part*100)}%`);
   now.ach.filter(a=>!before.ach.includes(a)).forEach(a=>lines.push(`${a[0]} Achievement: ${a[1]}`));
   if(now.coins>before.coins)lines.push(`🪙 +${num(now.coins-before.coins)} coins`);
-  rain(['🪙','🪙','✨','💜']);sound([523,659,784,1047]);
+  rain(['🪙','✨']);sound([523,659,784,1047]);
   const s=$('#sheet');
   s.innerHTML=`<div class="win" role="dialog" aria-label="Saved"><div class="card">${scene()}</div><div class="big">+${money(amount)}</div>${lines.map((l,i)=>`<p style="animation-delay:${.2+i*.15}s">${l}</p>`).join('')}${primary('Nice!','data-no')}</div>`;
   s.hidden=false;s.onclick=e=>{if(e.target===s||e.target.closest('[data-no]'))closeSheet()};
@@ -133,7 +139,7 @@ function buy(id){
     S.spent+=price;S.bought[id]=(S.bought[id]||0)+1;if(type==='wear')S.worn=id;
     sound([784,1047]);
     if(id==='nothing')toast(['You got nothing. Enjoy.','Still nothing. Great choice.','Nothing again. Collector!'][(S.bought[id]-1)%3]);
-    else{rain([ic]);toast(`${name} is yours`)}
+    else{rain([ic],5);toast(`${name} is yours`)}
   }
   save();const y=$('main').scrollTop;render(true);$('main').scrollTop=y;
 }

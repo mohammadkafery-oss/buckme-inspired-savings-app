@@ -18,6 +18,8 @@ const SOURCES={
   car:['Argonne National Laboratory, 2000 (Table 2.3)','https://publications.anl.gov/anlpubs/2000/05/36138.pdf','Shares of what it costs a factory to make a petrol car, from a 2000 study, applied to your goal. It shows progress; it is not a shop price for each part.']
 };
 const own=()=>!COSTS[S.dream];
+const IDEAS={wedding:['Venue','Food & drinks','Dress & suit','Rings','Photos','Honeymoon'],business:['Licence & registration','Shop rent','Equipment','First stock','Branding & website','Cash reserve'],trip:['Flights','Stay','Visa','Spending money']};
+const ideas=()=>(IDEAS[S.dream]||[]).filter(n=>!(S.custom[S.dream]||[]).some(x=>x.n===n));
 function items(){
   if(own())return(S.custom[S.dream]||[]).map((x,i)=>({id:String(i),icon:'🏷️',name:x.n,cost:x.p,mine:true}));
   const p=S.prices[S.dream]||{};
@@ -108,6 +110,7 @@ function buildView(){
   return`${head('What I Have Built')}<main><div class="card">${scene()}<p style="padding:8px"><b>${!f.length?'Add the real prices of what you need below.':total()<=0?'Your monkey is asleep in a tree. Stack something to start.':next?`Next: ${next.icon} ${esc(next.name)}, ${money(next.cost-next.paid)} to go`:'Everything on your list is covered! 🎉'}</b></p>${f.length?`<p class="mute">Your ${money(Math.max(0,total()))} covers ${got} of ${f.length} fully.</p>`:''}</div>
   ${f.length?`<div class="list">${f.map(row).join('')}</div><p class="mute">Savings pay for items from the top down. Tap one to ${own()?'change or remove it':'enter a real price'}.</p>`:''}
   ${sum&&Math.abs(sum-S.goal)>f.length?`<div class="card" style="padding:14px"><p>Your list adds up to <b>${money(sum)}</b>, your goal is <b>${money(S.goal)}</b>.</p>${plain(`Make ${money(sum)} my goal`,'data-usesum')}</div>`:''}
+  ${own()&&ideas().length?`<p class="mute">Ideas to add with your own price:</p><div class="ideas">${ideas().map(n=>`<button data-idea="${esc(n)}">+ ${esc(n)}</button>`).join('')}</div>`:''}
   ${own()?plain('+ Add an item and its price','data-additem'):''}
   <div class="card" style="padding:14px"><b>What could I buy?</b><p class="mute">Enter a unit price from a local shop, such as one brick.</p>
   ${S.units.map((u,i)=>`<button class="tx" data-unit="${i}"><span class="t"><b>${num(Math.floor(Math.max(0,total())/u.p))} × ${esc(u.n)}</b><span class="mute">${S.cur}${u.p.toLocaleString('en-US')} each · tap to remove</span></span></button>`).join('')}${plain('+ Add a unit price','data-addunit')}</div>
@@ -135,11 +138,11 @@ function editPrice(id){
   const x=items().find(i=>i.id===id),map=S.prices[S.dream]||={};
   form(`Real price: ${x.name}`,priceField(x.cost),s=>{const v=read(s);if(!v)return false;map[id]=Math.round(v.p)},x.mine&&['Use the average again',()=>{delete map[id]}]);
 }
-const addItem=()=>form('New item',nameField('')+priceField(''),s=>{const v=read(s);if(!v)return false;(S.custom[S.dream]||=[]).push(v)});
+const addItem=(name='')=>form('New item',nameField(name)+priceField(''),s=>{const v=read(s);if(!v)return false;(S.custom[S.dream]||=[]).push(v)});
 const addUnit=()=>form('Unit price',nameField('')+priceField(''),s=>{const v=read(s);if(!v)return false;S.units.push(v)});
 /* Keep only well-formed prices from storage or a backup file. */
 function cleanBuild(d){
   const list=a=>(Array.isArray(a)?a:[]).filter(x=>x&&x.n&&x.p>0).slice(0,50).map(x=>({n:String(x.n).slice(0,40),p:+x.p}));
   const prices={};for(const k in COSTS){prices[k]={};for(const[id]of COSTS[k]){const v=d.prices?.[k]?.[id];if(v>0)prices[k][id]=Math.round(v)}}
-  return{base:d.base>0?Math.round(d.base):0,prices,custom:{trip:list(d.custom?.trip),wedding:list(d.custom?.wedding),other:list(d.custom?.other)},units:list(d.units)};
+  return{budget:cleanBudget(d.budget),base:d.base>0?Math.round(d.base):0,prices,custom:{trip:list(d.custom?.trip),wedding:list(d.custom?.wedding),business:list(d.custom?.business),other:list(d.custom?.other)},units:list(d.units)};
 }
